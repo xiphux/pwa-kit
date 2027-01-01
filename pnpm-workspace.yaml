@@ -1,0 +1,7 @@
+# A version published fewer than this many minutes ago is never installed,
+# transitive dependencies included. Three days, the shortest wait in the shared
+# Renovate preset: longer, and Renovate's own pull requests could not install.
+minimumReleaseAge: 4320
+
+minimumReleaseAgeExclude:
+  - '@xiphux/*'
