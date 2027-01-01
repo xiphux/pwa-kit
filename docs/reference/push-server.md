@@ -65,7 +65,7 @@ Throws if a VAPID key is malformed, the two are not a pair, the subject is not a
 send(subscription: SubscriptionJson, payload: string, options?: SendOptions): Promise<SendResult>;
 ```
 
-Encrypts the payload and makes one attempt. Never rejects. The sender's `publicKey` is the one to give to pages.
+Encrypts the payload and makes one attempt. Never rejects. Nothing limits how many run at once, so [limit them yourself](../guide/push.md#7-send) when you send to thousands. The sender's `publicKey` is the one to give to pages.
 
 | `SendOptions` | Type | Default | What it does |
 | --- | --- | --- | --- |

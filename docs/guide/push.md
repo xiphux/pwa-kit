@@ -164,6 +164,19 @@ switch (result.outcome) {
 
 `send()` makes one attempt and never rejects. Whether to try again is your decision, because only your app knows if the message is still true by then.
 
+To send to many subscriptions, keep only some of them in flight, such as 50. Each `send()` encrypts first, and its timeout starts right after, so thousands started at once block your server and can time out as `retry`:
+
+```ts
+const waiting = subscriptions.values();
+const work = async () => {
+  for (const subscription of waiting) {
+    const result = await sender.send(subscription, payload);
+    // Handle the result as above.
+  }
+};
+await Promise.all(Array.from({ length: 50 }, work));
+```
+
 Delete a subscription on `gone` only. A `rejected` push usually means that the VAPID setup is wrong, and deleting on it could wipe every subscription you have.
 
 The push service cannot read a message, but the lock screen shows it. Keep private content out of it if that matters to your users.
