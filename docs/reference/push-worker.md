@@ -32,7 +32,7 @@ notification?: (
 
 `payload` is the message's parsed JSON, or its text if it is not JSON. `windows` are the app's open windows.
 
-`'handled'` says that an open window has already told the user. Nothing is then shown, except on Apple devices, where a silent notification is shown and closed at once. `onTrayChange` is not called for it.
+`'handled'` says that an open window has already told the user. Nothing is then shown, except on Apple devices, where a silent notification with the fallback's title is shown and closed at once. On an iPhone its banner is still visible. `onTrayChange` is not called for it.
 
 ## `NotificationContent`
 

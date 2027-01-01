@@ -29,12 +29,12 @@ iOS 27.3.1, 2026-12-31:
 
 | Check | Result |
 | --- | --- |
-| 1 | The subscription survived ten `'handled'` pushes, and the next push arrived. Not noted whether anything was visible |
+| 1 | The subscription survived ten `'handled'` pushes, and the next push arrived. Each of the ten showed a banner, although it was closed at once |
 | 2 | Passed from Notification Center and after a force-quit |
 | 4 | Passed after a minute away. Several hours not tried |
 | 5 | Passed |
 | 6 | Passed |
-| 7 | Passed: no prompt, and `status()` showed permission `default` and no subscription. The deleted app's subscription was still answered with 201 |
+| 7 | Passed: no prompt, and `status()` showed permission `default` and no subscription. The deleted app's subscription was still answered with 201, but nothing was delivered for it |
 | 8 | Passed |
 | 9 | Passed: sent at 23:21:50, arrived within about a minute |
 | 3, 10 | Not tried |

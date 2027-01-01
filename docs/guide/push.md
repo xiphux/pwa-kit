@@ -109,7 +109,7 @@ notification: (payload, { windows }) => {
 },
 ```
 
-On Apple devices this still shows a silent notification for a moment, because WebKit [removes a subscription](../design.md#every-push-shows-something) whose pushes show nothing.
+On Apple devices this still shows a silent notification with the fallback's title, whose banner the user sees, because WebKit [removes a subscription](../design.md#every-push-shows-something) whose pushes show nothing.
 
 ## 5. Keep the subscription alive
 
