@@ -8,3 +8,5 @@ coverage/
 *.local.md
 .claude/settings.local.json
 .DS_Store
+test-results/
+playwright-report/

@@ -1,0 +1,12 @@
+{
+  // Its own environment's globals only, so that using another's does not compile.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": [],
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true
+  },
+  "include": ["src/push/browser", "src/update/browser"]
+}

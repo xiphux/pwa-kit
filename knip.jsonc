@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // The package's exports name dist/, which knip cannot trace to its source.
+  "entry": [
+    "src/push/{browser,worker,server}/index.ts",
+    "src/update/{browser,worker}/index.ts",
+    "scripts/*.ts"
+  ],
+  // scripts/check-package.ts runs their commands.
+  "ignoreDependencies": ["@arethetypeswrong/cli", "publint"]
+}

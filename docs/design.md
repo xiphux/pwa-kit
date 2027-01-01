@@ -1,6 +1,6 @@
 # Design
 
-Status: approved on 2026-12-31. Not implemented yet.
+Status: implemented, not released. Nothing has run on a real iPhone yet: see [Testing](#testing).
 
 pwa-kit holds the parts of an installed web app that are easy to get wrong: web push and noticing app updates. Apps call it. It has no runtime dependencies and knows no framework. It is ESM only.
 
@@ -16,7 +16,7 @@ pwa-kit holds the parts of an installed web app that are easy to get wrong: web 
 | `@xiphux/pwa-kit/update` | page | when to check, and two ways to detect a new version |
 | `@xiphux/pwa-kit/update/worker` | service worker | the worker's half of the update prompt |
 
-`/update/worker` is an addition to the first proposal. The prompt is a handshake between page and worker, and with only one half in the library the other would be copied into each app and drift.
+The prompt in `/update` is a handshake between page and worker, and with only one half in the library the other would be copied into each app and drift.
 
 There is no root export, so a page cannot pull in `node:crypto` by mistake.
 
@@ -34,7 +34,8 @@ export interface SubscriptionJson {
   keys: { p256dh: string; auth: string };
 }
 
-export interface PushClientOptions {
+/** The app's side of a subscription, which page and worker both need. */
+export interface SubscriptionStore {
   /** The server's VAPID public key, base64url, or null if push is not configured. */
   publicKey: () => Promise<string | null>;
   /**
@@ -42,6 +43,9 @@ export interface PushClientOptions {
    * `replaces` is the endpoint this one supersedes, whose row can be deleted.
    */
   save: (subscription: SubscriptionJson, context: { replaces?: string }) => Promise<void>;
+}
+
+export interface PushClientOptions extends SubscriptionStore {
   /** Delete the stored subscription. */
   remove: (endpoint: string) => Promise<void>;
   /** Default: navigator.serviceWorker.ready, given up on after 10 s. */
@@ -54,34 +58,40 @@ export type SubscribeFailure =
   | 'dismissed' // the prompt was closed without an answer
   | 'not-configured' // publicKey() gave null
   | 'no-worker'
-  | 'refused' // the browser or its push service refused
-  | 'not-saved'; // subscribed here, but publicKey() or save() failed
+  | 'refused' // the browser or its push service refused, or took over 30 s
+  | 'not-saved'; // publicKey() or save() failed, or took over 10 s
 
 export type SubscribeResult = { ok: true } | { ok: false; reason: SubscribeFailure; error?: unknown };
 
 export type RepairResult = SubscribeResult | { ok: false; reason: 'not-wanted' | 'no-permission' };
+
+export interface PushStatus {
+  support: PushSupport;
+  permission: NotificationPermission;
+  /** Subscribed with the key that the server uses now. */
+  subscribed: boolean;
+}
 
 export interface PushClient {
   /** Call directly from a click handler. Asks for permission if needed. */
   subscribe(): Promise<SubscribeResult>;
   /** Call on each page load while signed in. Never prompts, never rejects. */
   repair(wanted: boolean): Promise<RepairResult>;
-  /** Tells the server first. The browser's subscription goes even if that fails. */
+  /**
+   * Tells the server first. The browser's subscription goes even if that fails.
+   * `removedFromServer` is also false if the browser did not say what it has.
+   */
   unsubscribe(): Promise<{ removedFromServer: boolean }>;
-  /** For a settings page. No prompt, and no network but publicKey(). */
-  status(): Promise<{
-    support: PushSupport;
-    permission: NotificationPermission;
-    /** Subscribed with the key that the server uses now. */
-    subscribed: boolean;
-  }>;
+  /** For a settings page. Never prompts, and waits for a repair in progress. */
+  status(): Promise<PushStatus>;
 }
 
 export function createPushClient(options: PushClientOptions): PushClient;
 
 /**
  * Call `open` with the same-origin path of a tapped notification, including a tap
- * that launched the app. Returns a function that stops listening.
+ * that launched the app. Not called for the address that is already open.
+ * Returns a function that stops listening.
  */
 export function onNotificationTap(open: (url: string) => void): () => void;
 
@@ -95,7 +105,9 @@ Rules:
 - **A subscription made with another VAPID key is replaced**, in `subscribe()` as well as in `repair()`. Such a subscription looks fine and can never receive anything. If the browser hides the key, it is assumed to match.
 - **`repair(true)`** creates a missing subscription, replaces one with an old key, and saves a good one again. The last step restores a row that the server lost, and links it to a new session after signing in again.
 - **`wanted` is the app's own record** that notifications are on. The library cannot infer it: a lost subscription and one turned off on purpose look the same.
-- **Calls on one client run one after another**, so a repair at page load cannot undo a click in the settings.
+- **Calls on one client run one after another**, so a repair at page load cannot undo a click in the settings. `status()` takes its turn too, and so shows the result of the repair.
+- **Nothing that hangs holds up the queue.** The app's callbacks and the browser get 10 s, subscribing 30 s, and an open permission prompt is not in the queue at all.
+- **If `publicKey()` fails, `status()` reports what the browser has.** Being offline is no reason to show notifications as off.
 - **Support is decided by features first.** Only if the push APIs are missing does it look for iOS, including an iPad that identifies as a Mac (`MacIntel` with touch).
 
 ## `/push/worker`
@@ -103,16 +115,20 @@ Rules:
 ```ts
 export interface NotificationContent {
   title: string;
-  /** Same-origin path to open on tap. Anything else opens the app's scope. */
+  /** Same-origin path that a tap opens. Without one, a tap only brings the app forward. */
   url?: string;
-  options?: NotificationOptions & { renotify?: boolean };
+  /** `data` is an object, because `url` is stored in it too. */
+  options?: Omit<NotificationOptions, 'data'> & {
+    renotify?: boolean;
+    data?: Record<string, unknown>;
+  };
 }
 
 export interface PushWorkerOptions {
   /** Shown if a message cannot be read, or `notification` fails or takes over 3 s. */
   fallback: NotificationContent;
   /** Merged under every notification's options, for example the icon. */
-  defaults?: NotificationOptions;
+  defaults?: NotificationContent['options'];
   /**
    * What to show for a message. Default: read it as a PushMessage.
    * 'handled' says that an open window has already told the user.
@@ -126,7 +142,7 @@ export interface PushWorkerOptions {
   /** Runs inside the event's waitUntil, for example to update an icon badge. */
   onTrayChange?: (change: 'shown' | 'removed') => void | Promise<void>;
   /** Lets the worker replace a lost subscription without waiting for the page. */
-  resubscribe?: Pick<PushClientOptions, 'publicKey' | 'save'>;
+  resubscribe?: SubscriptionStore;
 }
 
 /** Adds the listeners. Call once, while the worker's script first runs. */
@@ -139,8 +155,8 @@ WebKit counts a push event that ends without a notification, and [removes the su
 
 So:
 
-- An unreadable message shows `fallback`. So does a `notification` callback that throws or hangs.
-- After `'handled'`, if the subscription's endpoint is Apple's, the worker shows the fallback with `silent: true` and closes it at once. Elsewhere it shows nothing. The endpoint is a better test than the user agent, since it names the service that enforces the rule.
+- An unreadable message shows `fallback`. So does a `notification` callback that throws or hangs. If the browser refuses the options, as it does `renotify` without a tag, the fallback's title is shown alone.
+- After `'handled'`, unless the subscription's endpoint is known not to be Apple's, the worker shows the fallback's title with `silent: true` and closes it at once. `onTrayChange` is not called for it. Elsewhere it shows nothing. The endpoint is a better test than the user agent, since it names the service that enforces the rule.
 
 Whether the show-and-close is visible on an iPhone, and whether it satisfies WebKit, needs a real device. If it does not work, the notification stays up.
 
@@ -149,11 +165,12 @@ Whether the show-and-close is visible on an iPhone, and whether it satisfies Web
 On iOS, tapping a notification when the app is not running launches the app at its `start_url` first, and sends `notificationclick` to the worker afterwards. The worker finds a window, but a message to it is lost if the page is not listening yet. `openWindow(path)` does not help, since iOS can ignore the path. Therefore:
 
 1. The worker starts writing `{ v: 1, id, url, at }` to Cache Storage, without awaiting it, because an extra `await` can cost the user activation that `openWindow` needs.
-2. It posts the tap to the first same-origin window, and focuses that window after posting. With no window it calls `openWindow(url)`.
+2. It posts the tap to the first window within its scope, and focuses that window after posting. With no window it calls `openWindow(url)`.
 3. `onNotificationTap` listens, then asks the worker for the record. The worker finishes any write in progress, deletes the record and returns it. After a live message the page claims the record too, so that it cannot fire on a later load.
 4. Both routes carry the tap's `id`, and the page opens each once.
+5. A record claimed while nobody listens any more, as when an app replaces its launch screen, waits in the page for the next listener. The worker may have to start first, so the page waits 10 s for its answer.
 
-A record expires after five minutes, and one from the future counts as expired. A URL is resolved against the worker's origin and refused unless the origin is the same, which also excludes `javascript:`.
+A record expires after five minutes, and one from the future counts as expired. A URL is resolved against the worker's origin and refused unless the origin is the same, which also excludes `javascript:`. A tap without a usable URL brings the app forward where it is, or opens its scope if it is not running.
 
 ### Lost subscriptions
 
@@ -283,7 +300,7 @@ export interface WorkerUpdateOptions {
   onError?: (error: unknown) => void;
 }
 export interface WorkerUpdates {
-  /** Ask the browser to look for a new worker. Pass it to watchForUpdates. */
+  /** Ask the browser to look for a new worker. Rejects if it cannot, as when offline. */
   check(): Promise<void>;
   /** Activate the waiting worker, then reload the page. */
   activate(): void;
@@ -327,9 +344,11 @@ Rules:
 - **One check at a time, for 30 s at most.** A request that hangs on resume would otherwise stop every later check. A failed check is ignored, and the next event tries again.
 - **The worker must differ in bytes between releases.** Browsers compare the script, and a worker that is identical is no update. `build` has to be written into the worker by the bundler, and `installUpdates` stores it on `scope` so that a minifier keeps it.
 - **No prompt for the build that is already running.** A cold launch loads the new page before the new worker is installed. If the worker does not answer, the page prompts: a needless prompt is better than a lost one.
+- **A worker that was already waiting is offered only after a look for a newer one.** The page can be newer than it, and accepting would reload for the build that is running.
+- **A failed registration is tried again** by the next `check()`.
 - **Reload on a takeover only after `onUpdate` ran in this page**, whichever tab activated the worker. A first install must not reload the page. Neither must a page that is already on that build.
-- **`activate()` reloads at once if nothing is waiting**, so that the button always does something.
-- **`scriptCheck` parses the page with `DOMParser`**, compares path names, bypasses the HTTP cache and gives up after 10 s. Any answer but a good page with a module script means "no update". The running script is read when the check is created.
+- **`activate()` reloads at once if nothing is waiting**, so that the button always does something. If the worker has not taken over after 3 s, it reloads anyway, but only after the user has interacted with the page. Otherwise an app that calls `activate()` from `onUpdate` would reload forever with a worker that ignores the message.
+- **`scriptCheck` parses the page with `DOMParser`**, compares path names, respects `<base>`, bypasses the HTTP cache and gives up after 10 s. Any answer but a good page with a module script means "no update". The running script is read when the check is created.
 
 ## What the app supplies
 
@@ -356,9 +375,9 @@ The design takes the second: `fcm.googleapis.com`, `*.push.apple.com`, `*.push.s
 
 **Subscription keys.** `p256dh` must be a valid point on P-256 and `auth` 16 bytes.
 
-**VAPID keys.** `createPushSender` derives the public key and compares, so a mismatched pair fails at the start and not at each push. Errors name the field and never the value. `generateVapidKeys` exports through JWK, which pads the private key: `ECDH.getPrivateKey()` drops leading zeros, which 1 key in 256 has. Replacing the pair invalidates every subscription, and devices recover as their pages run `repair()`.
+**VAPID keys.** `createPushSender` derives the public key and compares, so a mismatched pair fails at the start and not at each push. So does a key with padding, quotes or a line break, which a browser would refuse. Errors name the field and never the value. `generateVapidKeys` exports through JWK, which pads the private key: `ECDH.getPrivateKey()` drops leading zeros, which 1 key in 256 has. Replacing the pair invalidates every subscription, and devices recover as their pages run `repair()`.
 
-**Results.** `detail` can hold up to 200 characters from the push service, with control characters removed, and never the endpoint's path. An endpoint is a secret that lets its holder send to a device once they also have the VAPID key, so log its host only.
+**Results.** `detail` can hold up to 200 characters from the push service, with control characters removed, and with the long parts of the endpoint's path and query taken out. An endpoint is a secret that lets its holder send to a device once they also have the VAPID key, so log its host only.
 
 **Payloads.** The push service cannot read them, but the lock screen shows them. Whether to include content is the app's decision.
 
@@ -393,7 +412,7 @@ The design takes the second: `fcm.googleapis.com`, `*.push.apple.com`, `*.push.s
 ## Packaging and releases
 
 - ESM and type declarations, compiled by `tsc`, one file per module. Node does not strip types in `node_modules`, so no TypeScript source is an entry point.
-- Each environment has its own `tsconfig`: DOM, WebWorker or Node. Code that uses a global from another one does not compile. A lint rule stops imports across them, except from `src/shared`. The worker declarations expect the consumer to have the `WebWorker` lib.
+- Each environment has its own `tsconfig`: DOM, WebWorker or Node. Code that uses a global from another one does not compile. An import from another environment therefore fails too, unless what it reaches uses no such global and would run anywhere. The worker declarations expect the consumer to have the `WebWorker` lib.
 - `files` lists `dist` only. CI packs the package, runs publint and attw on the tarball, and imports every entry point from it.
 - Before 1.0.0, a minor version may break. 1.0.0 follows once Glyphstream has run on it and the iPhone list below is done.
 
@@ -412,7 +431,7 @@ The page waits for none of this: registration, repair, update checks and the tap
 | Update button to reload | 2 s | Local messages only |
 | `status()` for a settings page | 1 s | One request, for the public key |
 
-The 10 s, 3 s and 1.5 s limits are for failures. They are measured in the browser tests, not assumed. CI also reports each entry point's size, with a budget of 3 KB compressed for each page and worker entry.
+The limits of 30, 10, 3 and 1.5 s are for failures. The browser tests measure the first and third row. CI also reports each entry point's size, with a budget of 3 KB compressed for each page and worker entry.
 
 ## Testing
 
@@ -425,8 +444,8 @@ The 10 s, 3 s and 1.5 s limits are for failures. They are measured in the browse
 | Page and worker logic | Vitest with fakes for the browser APIs, one test for each rule above |
 | Real update lifecycle | Playwright: two builds served in turn, prompt, dismiss, activate, two tabs, first install, same build |
 | Real push event | Chromium through DevTools' `ServiceWorker.deliverPushMessage`. Taps by dispatching `notificationclick` in the worker, with and without a listening page |
-| Mixed versions | The last released worker with the new page, and the reverse, for each message in the table above |
-| The package | The packed tarball: publint, attw, and an import of each entry in Node, a page and a worker |
+| Mixed versions | The unit tests spell out each message in the table above, so that changing one fails. From the first release on, also the last released worker with the new page, and the reverse |
+| The package | The packed tarball: publint, attw, and an import of each entry |
 | The lint rules | Biome on planted mistakes, since nursery rules can change in any release |
 
 ### What only a real iPhone can confirm
@@ -444,7 +463,7 @@ Before 1.0.0, on an installed Home Screen app, with the iOS version noted here:
 9. A push to a phone that has been idle for an hour arrives promptly.
 10. An iPad in a browser tab gets `'install-first'`.
 
-A small test page for this list lives in `tests/device/`. It is not published.
+`tests/device/server.ts` serves a page for this list. It says how to run it, and is not published.
 
 ## Adopting it in Glyphstream
 

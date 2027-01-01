@@ -18,33 +18,37 @@ Run one at a time:
 
 - `pnpm lint` checks, and `pnpm format` writes.
 - `pnpm type-check`
-- `pnpm test:unit`
+- `pnpm test:unit`, with a coverage floor in `vitest.config.ts`
 - `pnpm knip`
+- `pnpm build`, and then:
+  - `pnpm test:e2e`: updates in Chromium and WebKit, push in Chromium. WebKit needs system libraries that not every machine has. Playwright's container image has them.
+  - `pnpm check:package`: what npm would get, and the size of each entry
+  - `pnpm device`: a page for the checks that need a real iPhone
 
 ## Layout
 
-- `src/`: the library, one directory for each entry point (not written yet).
+- `src/push/{browser,worker,server}` and `src/update/{browser,worker}`: one directory for each entry point, each with its `index.ts`.
+- `src/shared/`: what several of them use. It may use only globals that they all have.
+- `tsconfig.{browser,worker,server}.json` give each environment its own globals only. That is what stops a page from importing server code, so never widen one.
 - `tests/unit/` mirrors `src/`. `biome-config.spec.ts` plants mistakes to prove that the nursery lint rules still work.
+- `tests/e2e/` runs against `dist/`, so build first.
+
+## Changelog
+
+`CHANGELOG.md` is edited in the commit that makes the change, under `## Unreleased`. A line is for what an app that uses the library would notice. Refactors, tests, tooling and fixes to something never released get none.
 
 The pre-commit hook needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and refuses to commit without it.
 
 ## Setup still to do
 
-With the implementation:
-
-- `tsconfig` files for page, worker and server; the build; `exports` and `files` in `package.json`.
-- The lint rule against imports across environments, with a planted mistake in its test.
-- A check of the packed package with publint and attw.
-- `CHANGELOG.md`.
-
 With the first push:
 
-- CI with the shared actions, on Node 24 and 26.
-- `.github/renovate.json5`.
-- GitHub settings: merge commits only, branch protection, secret scanning, Dependabot alerts.
-- A coverage floor.
+- GitHub settings: merge commits only, branch protection with the checks `checks` and `tests`, secret scanning, Dependabot alerts.
+- Renovate's access to the repository.
 
 With the first release:
 
 - Remove `"private": true` from `package.json`.
 - `release.yml`, `release-due`, protected tags, and npm trusted publishing.
+- A test of the released worker with the new page, and the reverse.
+- The ten iPhone checks in the design, before 1.0.0.

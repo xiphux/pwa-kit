@@ -1,0 +1,12 @@
+# Changelog
+
+What changed for the apps that use pwa-kit, newest first.
+
+## Unreleased
+
+### Added
+
+- Web push in the page: ask for permission and subscribe, repair a lost or outdated subscription, unsubscribe, and receive a tapped notification, also when the tap launched the app.
+- Web push in the service worker: show a notification for every push, handle taps, and renew a lost subscription.
+- Web push on the server: VAPID keys, encryption and sending on Node's own crypto, and a check of what browsers post.
+- App updates: check when the app is shown again, and detect a new version by a waiting service worker or by the page's script.

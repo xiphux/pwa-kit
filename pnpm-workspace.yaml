@@ -5,3 +5,8 @@ minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
   - '@xiphux/*'
+
+# pnpm stops on an install script that has no answer here. esbuild's only checks
+# its binary, which the lockfile already brings as a package of its own.
+allowBuilds:
+  esbuild: false
