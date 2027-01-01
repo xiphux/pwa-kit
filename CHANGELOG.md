@@ -4,6 +4,8 @@ What changed for the apps that use pwa-kit, newest first.
 
 ## Unreleased
 
+## v0.2.0
+
 ### Added
 
 - `onNotificationTap` takes `includeCurrent`, which also reports a tap on the address that is already open. Use it to close a dialog over that page, or to refresh it.
