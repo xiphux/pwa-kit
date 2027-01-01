@@ -104,17 +104,22 @@ it('forgets a tap that nobody claimed', async () => {
   ]);
 });
 
-it('has nothing to forget without a worker or storage', async () => {
+it("forgets every tap on a page outside the worker's scope", async () => {
   const { caches, stores } = fakeCaches();
   vi.stubGlobal('caches', caches);
-  await caches.open('pwa-kit-tap:https://app.example/');
+  await caches.open('pwa-kit-tap:https://app.example/app/');
+  await caches.open('images');
   workers.getRegistration = async () => undefined;
   await forgetNotificationTap();
+  expect([...stores.keys()]).toEqual(['images']);
+});
+
+it('does not fail at sign-out without a worker or storage', async () => {
+  vi.stubGlobal('caches', fakeCaches().caches);
   workers.getRegistration = () => Promise.reject(new Error('no'));
   await forgetNotificationTap();
   vi.stubGlobal('caches', undefined);
   await forgetNotificationTap();
-  expect(stores.size).toBe(1);
 });
 
 describe('a tap claimed while nobody listens', () => {

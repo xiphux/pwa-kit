@@ -21,6 +21,7 @@ export function fakeCaches() {
       };
     },
     delete: async (name: string) => stores.delete(name),
+    keys: async () => [...stores.keys()],
   };
   return { caches: caches as unknown as CacheStorage, stores };
 }

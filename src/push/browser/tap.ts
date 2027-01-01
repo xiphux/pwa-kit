@@ -84,14 +84,19 @@ function deliver(tap: Tap): void {
 
 /**
  * Drop a tap that nobody has claimed. Call at sign-out: the record belongs to
- * the browser, and would otherwise reach whoever signs in next.
+ * the browser, and would otherwise reach whoever signs in next. Where no worker
+ * covers this page, as on a sign-in page outside its scope, every app on the
+ * origin loses its tap, since there is no telling which one is meant.
  */
 export async function forgetNotificationTap(): Promise<void> {
   kept = null;
   if (typeof caches === 'undefined') return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) await caches.delete(tapCache(registration.scope));
+    const names = registration
+      ? [tapCache(registration.scope)]
+      : (await caches.keys()).filter((name) => name.startsWith(tapCache('')));
+    await Promise.all(names.map((name) => caches.delete(name)));
   } catch {
     // A browser that refuses its storage has no record either.
   }
