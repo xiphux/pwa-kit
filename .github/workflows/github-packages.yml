@@ -1,0 +1,50 @@
+# Copies a version from npmjs.com to GitHub Packages, for projects that take
+# all of @xiphux from there: npm maps a whole scope to one registry. Only what
+# was approved on npm can be copied, and the file is the same.
+name: GitHub Packages
+
+on:
+  workflow_call: # by release.yml, once the version is live
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch: # for a version that is missing there
+    inputs:
+      tag:
+        description: The version's tag, such as v1.2.3
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  copy:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Take it from npm
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a version's tag: $TAG"
+            exit 1
+          fi
+          npm pack "@xiphux/pwa-kit@${TAG#v}" --registry https://registry.npmjs.org
+          mv ./*.tgz package.tgz
+      - name: Publish it here
+        env:
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+          TOKEN: ${{ github.token }}
+        run: |
+          # npm puts the token in, so that the file does not hold it.
+          # shellcheck disable=SC2016
+          echo '//npm.pkg.github.com/:_authToken=${TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          npm publish ./package.tgz --ignore-scripts --registry https://npm.pkg.github.com

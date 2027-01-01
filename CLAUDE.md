@@ -55,6 +55,8 @@ If a release is bad, reject it on npm, cancel the run, and fix it in the next pa
 
 If staging fails to sign in to npm, download the run's `package` artifact, run `npm stage publish` on that file yourself and approve it. Then create the GitHub release by hand, with the version's changelog section as its notes. Don't re-run the failed job, which would only fail again.
 
+`github-packages.yml` then copies the version from npm to GitHub Packages. It cannot run when CI did not upload to npm itself, so after an upload by hand, start it by hand with the tag.
+
 npm knows the workflow by its file name, `release.yml`, and checks `repository.url` in `package.json`.
 
 ## Setup still to do

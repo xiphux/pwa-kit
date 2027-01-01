@@ -101,6 +101,15 @@ jobs:
           echo "::error::Not approved yet. Approve it, then re-run this job."
           exit 1
 
+  # The GitHub release does not wait for this copy.
+  github-packages:
+    needs: approved
+    permissions:
+      packages: write
+    uses: ./.github/workflows/github-packages.yml
+    with:
+      tag: ${{ github.ref_name }}
+
   # Last, because release-due.yml takes a GitHub release as proof that the
   # version was published.
   github-release:

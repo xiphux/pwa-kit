@@ -153,4 +153,4 @@ What only a real iPhone can confirm is listed beside [the page that tests it](..
 
 A version tag starts `release.yml`: the full CI, then a check that the commit is on `main` and that the changelog has the version, then **one** tarball. The job that publishes downloads it, installs nothing, and sends it to npmjs.com by [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token exists. It [stages](https://docs.npmjs.com/staged-publishing) the version, which goes live when the owner approves it with a second factor. The GitHub release comes last, once npm has the version.
 
-`package.json` names no registry, so that the same tarball can also go to GitHub Packages if a project needs it. npm maps a whole scope to one registry, and a project that maps `@xiphux` there cannot take this package from npmjs.com.
+Once a version is live on npmjs.com, `github-packages.yml` copies the same tarball to GitHub Packages. npm maps a whole scope to one registry, so a project that maps `@xiphux` there cannot take this package from npmjs.com. `package.json` names no registry, so that one tarball fits both.

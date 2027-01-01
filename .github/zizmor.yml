@@ -14,3 +14,9 @@ rules:
   self-repository:
     ignore:
       - release.yml
+
+  # Trusted publishing is npmjs.com's. GitHub Packages takes the run's own
+  # short-lived token instead.
+  use-trusted-publishing:
+    ignore:
+      - github-packages.yml
