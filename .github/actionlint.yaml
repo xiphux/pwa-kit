@@ -1,0 +1,6 @@
+# Read by the `checks` job in ci.yml.
+self-hosted-runner:
+  # GitHub's own runner, which actionlint 1.7.12 does not know yet
+  # (rhysd/actionlint#682). Delete this when a release does.
+  labels:
+    - ubuntu-26.04

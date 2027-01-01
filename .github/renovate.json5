@@ -1,0 +1,13 @@
+{
+  // The cooldowns, automerging, timetable and groups come from the preset.
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['github>xiphux/renovate-config:default.json5'],
+  commitMessagePrefix: 'deps:',
+  packageRules: [
+    {
+      matchManagers: ['npm'],
+      matchDepTypes: ['devDependencies'],
+      commitMessagePrefix: 'deps(dev):',
+    },
+  ],
+}

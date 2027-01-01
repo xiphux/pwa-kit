@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# The audit compares with the runs on main, so those have to finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything that does not depend on the Node version or a browser. Each step
+  # runs even if an earlier one failed, so that no failure hides another.
+  checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # for the audit, which looks up the last run that passed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # for the audit and gitleaks
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Development dependencies included: they compile what is published.
+      - name: Audit dependencies
+        uses: xiphux/workflows/audit-dependencies@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+        with:
+          workflows: ci.yml
+
+      - name: Scan for secrets
+        if: ${{ !cancelled() }}
+        uses: xiphux/workflows/gitleaks@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        uses: xiphux/workflows/actionlint@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        uses: xiphux/workflows/zizmor@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+
+      - name: Changelog
+        if: ${{ !cancelled() }}
+        uses: xiphux/workflows/changelog@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+
+      - if: ${{ !cancelled() }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install
+        id: install
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm lint
+
+      - name: Types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm type-check
+
+      - name: Unused files, exports and dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm knip
+
+      - name: The packed package
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm build && pnpm check:package
+
+  # Each Node major that `engines` in package.json promises.
+  unit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:unit
+
+  browser:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: xiphux/workflows/playwright-browsers@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+        with:
+          browsers: chromium webkit
+      - run: pnpm test:e2e
+
+  # The required check for the tests, so that the matrix can change without the
+  # repository's settings. GitHub counts a skipped check as passed, hence always().
+  tests:
+    if: always()
+    needs: [unit, browser]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Every test job passed
+        env:
+          PASSED: ${{ needs.unit.result == 'success' && needs.browser.result == 'success' }}
+        run: '[ "$PASSED" = true ]'
