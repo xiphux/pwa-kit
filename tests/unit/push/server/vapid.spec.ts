@@ -103,7 +103,20 @@ it.each([
   ['padding', (key: string) => `${key}=`],
   ['quotes', (key: string) => `"${key}"`],
   ['a line break', (key: string) => `${key.slice(0, 9)}\n${key.slice(9)}`],
-])('refuses a key with %s', (_what, spoil) => {
-  const spoilt = { ...keys, subject, publicKey: spoil(keys.publicKey) };
-  expect(() => createVapid(spoilt, Date.now)).toThrow('base64url');
+])('names a key with %s', (_what, spoil) => {
+  const publicKey = spoil(keys.publicKey);
+  const privateKey = spoil(keys.privateKey);
+  expect(() => createVapid({ ...keys, subject, publicKey }, Date.now)).toThrow(
+    'The VAPID public key is not unpadded base64url',
+  );
+  expect(() => createVapid({ ...keys, subject, privateKey }, Date.now)).toThrow(
+    'The VAPID private key is not unpadded base64url',
+  );
+});
+
+it.each(['public', 'private'])('names a missing %s key', (name) => {
+  const unset = { ...keys, subject, [`${name}Key`]: undefined };
+  expect(() => createVapid(unset, Date.now)).toThrow(
+    `The VAPID ${name} key is missing`,
+  );
 });

@@ -19,6 +19,7 @@ const TOKEN_LIFETIME_MS = 12 * HOUR_MS;
 const TOKEN_REUSE_MS = 11 * HOUR_MS;
 const MAX_CACHED_TOKENS = 100;
 
+/** Make the pair once: a new one invalidates every subscription. */
 export function generateVapidKeys(): VapidKeys {
   const { privateKey } = generateKeyPairSync('ec', {
     namedCurve: 'prime256v1',
@@ -73,9 +74,13 @@ function signToken(claims: object, key: KeyObject): string {
 
 function signingKey(publicKey: string, privateKey: string): KeyObject {
   // Node skips characters that are not base64url, and a browser does not.
-  for (const key of [publicKey, privateKey]) {
+  const keys = { public: publicKey, private: privateKey };
+  for (const [name, key] of Object.entries(keys)) {
+    if (typeof key !== 'string') {
+      throw new TypeError(`The VAPID ${name} key is missing`);
+    }
     if (decode(key).toString('base64url') !== key) {
-      throw new TypeError('A VAPID key is not unpadded base64url');
+      throw new TypeError(`The VAPID ${name} key is not unpadded base64url`);
     }
   }
   const point = decode(publicKey);
