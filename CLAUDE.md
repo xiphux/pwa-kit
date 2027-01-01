@@ -61,13 +61,11 @@ npm knows the workflow by its file name, `release.yml`, and checks `repository.u
 
 With the first release:
 
-- Remove `"private": true` from `package.json`.
 - Set npm up, in this order. It accepts a trusted publisher only for a package that exists, and it expires if it is not used within two days.
-  1. Turn on two-factor authentication.
-  2. On the release commit, run `npm login`, `pnpm build` and `npm stage publish --access public`. This creates the package, with an empty placeholder version.
-  3. Reject that staged version, so that the real one comes from CI.
-  4. In the package's settings, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
-  5. Push the tag and approve the version within two days. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
+  1. On the release commit, run `npm login`, `pnpm build` and `npm stage publish --access public`. This creates the package, with an empty placeholder version.
+  2. Reject that staged version, so that the real one comes from CI.
+  3. In the package's settings, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
+  4. Push the tag and approve the version within two days. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
 
 After it:
 

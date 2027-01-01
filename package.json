@@ -1,7 +1,6 @@
 {
   "name": "@xiphux/pwa-kit",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Web push and app updates for installed web apps, without a framework",
   "keywords": [
     "pwa",

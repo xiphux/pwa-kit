@@ -9,7 +9,11 @@ Push notifications stop arriving and installed apps stay on an old version witho
 - **Two ways to update:** ask the user when a new service worker is waiting, or reload when the page's script has changed.
 - **Your app stays yours.** It keeps its own database, routes, wording and interface.
 
-**Not released yet.** The API can still change.
+```bash
+pnpm add @xiphux/pwa-kit
+```
+
+Before 1.0.0, a minor version can break the API. The [changelog](CHANGELOG.md) says what changed.
 
 ## A quick look
 

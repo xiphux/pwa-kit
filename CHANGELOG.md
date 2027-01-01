@@ -4,6 +4,10 @@ What changed for the apps that use pwa-kit, newest first.
 
 ## Unreleased
 
+## v0.1.0
+
+The first release.
+
 ### Added
 
 - Web push in the page: ask for permission and subscribe, repair a lost or outdated subscription, unsubscribe, and receive a tapped notification, also when the tap launched the app.
