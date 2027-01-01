@@ -6,7 +6,7 @@ Some of what pwa-kit relies on cannot be seen in a desktop browser. `server.ts` 
 pnpm build && pnpm device
 ```
 
-Serve port 8099 to the phone over HTTPS, for example with a tunnel, and add the page to the Home Screen. Anyone who can open it can send to the devices subscribed there, so take it down afterwards.
+It listens on port 8099 on every network interface, and prints the addresses. Put HTTPS in front with a tunnel or a proxy, open that address on the phone, and add the page to the Home Screen. Anyone who can reach the server can send to the devices subscribed there, so stop it afterwards.
 
 ## The list
 

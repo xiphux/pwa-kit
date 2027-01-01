@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { join, normalize } from 'node:path';
 import type {
   SubscriptionJson,
@@ -188,6 +189,10 @@ createServer(async (request, response) => {
     response.writeHead(400, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify(String(error)));
   }
-}).listen(PORT, '127.0.0.1', () => {
-  console.log(`http://localhost:${PORT}`);
+}).listen(PORT, '0.0.0.0', () => {
+  for (const { address, family } of Object.values(networkInterfaces()).flatMap(
+    (addresses) => addresses ?? [],
+  )) {
+    if (family === 'IPv4') console.log(`http://${address}:${PORT}`);
+  }
 });
