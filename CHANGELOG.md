@@ -7,6 +7,7 @@ What changed for the apps that use pwa-kit, newest first.
 ### Added
 
 - `onNotificationTap` takes `includeCurrent`, which also reports a tap on the address that is already open. Use it to close a dialog over that page, or to refresh it.
+- `askWorkerBuild` takes `timeoutMs`, for when a worker that does not answer should be given up on sooner or later than after 1.5 seconds.
 
 ## v0.1.0
 

@@ -25,11 +25,15 @@ export interface WorkerUpdates {
   activate(): void;
 }
 
-/** The build a worker reports, or null if it does not answer. */
+/**
+ * The build a worker reports, or null if it does not answer within `timeoutMs`,
+ * 1500 by default. The worker may have to start first.
+ */
 export async function askWorkerBuild(
   worker: ServiceWorker,
+  { timeoutMs = BUILD_TIMEOUT_MS }: { timeoutMs?: number } = {},
 ): Promise<string | null> {
-  const build = await ask(worker, { type: GET_BUILD }, BUILD_TIMEOUT_MS);
+  const build = await ask(worker, { type: GET_BUILD }, timeoutMs);
   return typeof build === 'string' ? build : null;
 }
 

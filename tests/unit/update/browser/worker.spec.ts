@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerWorker } from '../../../../src/update/browser/index.ts';
+import {
+  askWorkerBuild,
+  registerWorker,
+} from '../../../../src/update/browser/index.ts';
 
 class FakeWorker extends EventTarget {
   state: ServiceWorkerState;
@@ -249,4 +252,21 @@ it('reports a failed registration, and tries again at the next check', async () 
   expect(onUpdate).toHaveBeenCalledOnce();
   vi.stubGlobal('navigator', {});
   await registerWorker('/sw.js', { build: '1', onUpdate: vi.fn() }).check();
+});
+
+describe('askWorkerBuild', () => {
+  const silent = { postMessage: () => {} } as unknown as ServiceWorker;
+
+  it.each([
+    ['1.5 s', undefined, 1500],
+    ['the limit it is given', { timeoutMs: 400 }, 400],
+  ])('gives up on a silent worker after %s', async (_, options, ms) => {
+    vi.useFakeTimers();
+    const answered = vi.fn();
+    void askWorkerBuild(silent, options).then(answered);
+    await vi.advanceTimersByTimeAsync(ms - 1);
+    expect(answered).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answered).toHaveBeenCalledExactlyOnceWith(null);
+  });
 });

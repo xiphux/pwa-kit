@@ -41,10 +41,10 @@ A page reloads when a new worker takes over only if `onUpdate` ran in it, whiche
 ## `askWorkerBuild`
 
 ```ts
-function askWorkerBuild(worker: ServiceWorker): Promise<string | null>;
+function askWorkerBuild(worker: ServiceWorker, options?: { timeoutMs?: number }): Promise<string | null>;
 ```
 
-The build that a worker reports, or `null` if it does not answer within 1.5 seconds. `registerWorker()` uses it. It is exported for apps that register their worker in another way.
+The build that a worker reports, or `null` if it does not answer within `timeoutMs`, by default 1500. The browser stops idle workers, and one that has to start first answers later, so with a short limit `null` can also mean that. `registerWorker()` uses this function with the default. It is exported for apps that register their worker in another way.
 
 ## `scriptCheck`
 
