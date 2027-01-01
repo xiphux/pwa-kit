@@ -9,7 +9,7 @@ Push notifications stop arriving and installed apps stay on an old version witho
 - **Two ways to update:** ask the user when a new service worker is waiting, or reload when the page's script has changed.
 - **Your app stays yours.** It keeps its own database, routes, wording and interface.
 
-**Not released yet.** The API can still change, and it has not been tried on a real iPhone.
+**Not released yet.** The API can still change.
 
 ## A quick look
 

@@ -10,7 +10,7 @@ It listens on port 8099 on every network interface, and prints the addresses. Pu
 
 ## The list
 
-Before 1.0.0, on an installed Home Screen app, with the iOS version noted here:
+Before 1.0.0, on an installed Home Screen app. Turn Focus off first, or notifications arrive without a sound or a banner.
 
 1. Ten pushes in a row answered with `'handled'` while the app is open: the subscription survives, and whether the show-and-close is visible.
 2. A tap opens the right page with the app in front, in the background, and after a force-quit.
@@ -22,3 +22,18 @@ Before 1.0.0, on an installed Home Screen app, with the iOS version noted here:
 8. After a VAPID key change, opening the app restores pushes.
 9. A push to a phone that has been idle for an hour arrives promptly.
 10. An iPad in a browser tab gets `'install-first'`.
+
+## Results
+
+iOS 27.3.1, 2026-12-31:
+
+| Check | Result |
+| --- | --- |
+| 1 | The subscription survived ten `'handled'` pushes, and the next push arrived. Not noted whether anything was visible |
+| 2 | Passed from Notification Center and after a force-quit |
+| 4 | Passed after a minute away. Several hours not tried |
+| 5 | Passed |
+| 6 | Passed |
+| 8 | Passed |
+| 9 | Passed: sent at 23:21:50, arrived within about a minute |
+| 3, 7, 10 | Not tried |
