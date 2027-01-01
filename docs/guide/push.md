@@ -40,7 +40,7 @@ app.delete('/push/subscription', ({ user, body }) => db.removeSubscription(user,
 Four rules for the table:
 
 - **One row per endpoint.** An endpoint that arrives under another account replaces the old row, since the device has changed hands.
-- **Tie the row to the session that saved it**, and delete the two together. Otherwise a signed-out device goes on receiving.
+- **Tie the row to the session that saved it**, and delete the two together. Otherwise a signed-out device goes on receiving. Sessions also have to expire: an app that the user deleted cannot tell your server, and Apple goes on answering `sent` for it for a while.
 - **One row per session.** When a session saves a subscription, delete its other rows. A browser can lose a subscription without being able to name it afterwards, and a row left behind may never report `gone`.
 - **Always use `parseSubscription()`.** The endpoint is a URL that a client chose and your server will post to. See [Security](../design.md#security).
 

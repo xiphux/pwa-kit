@@ -34,6 +34,7 @@ iOS 27.3.1, 2026-12-31:
 | 4 | Passed after a minute away. Several hours not tried |
 | 5 | Passed |
 | 6 | Passed |
+| 7 | Passed: no prompt, and `status()` showed permission `default` and no subscription. The deleted app's subscription was still answered with 201 |
 | 8 | Passed |
 | 9 | Passed: sent at 23:21:50, arrived within about a minute |
-| 3, 7, 10 | Not tried |
+| 3, 10 | Not tried |
