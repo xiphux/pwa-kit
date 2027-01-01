@@ -42,6 +42,10 @@ const forget = (endpoint: unknown) => {
   );
 };
 
+/** Enough of an endpoint to tell two apart in a log. */
+const tail = (endpoint: unknown) =>
+  typeof endpoint === 'string' ? endpoint.slice(-6) : 'nothing';
+
 async function sendToAll(message: object): Promise<string[]> {
   const sender = createPushSender({
     vapid: { ...state.vapid, subject: 'https://github.com/xiphux/pwa-kit' },
@@ -50,8 +54,7 @@ async function sendToAll(message: object): Promise<string[]> {
     state.subscriptions.map(async (subscription) => {
       const result = await sender.send(subscription, JSON.stringify(message));
       if (result.outcome === 'gone') forget(subscription.endpoint);
-      const { host } = new URL(subscription.endpoint);
-      return `${host}: ${JSON.stringify(result)}`;
+      return `${tail(subscription.endpoint)}: ${JSON.stringify(result)}`;
     }),
   );
 }
@@ -69,15 +72,23 @@ const actions: Record<string, (body: Record<string, unknown>) => unknown> = {
   save({ subscription, replaces }) {
     const parsed = parseSubscription(subscription);
     if (!parsed.ok) throw new Error(parsed.reason);
+    const before = state.subscriptions.length;
     forget(replaces);
     forget(parsed.subscription.endpoint);
     state.subscriptions.push(parsed.subscription);
+    console.log(
+      `save ${tail(parsed.subscription.endpoint)}, replaces ${tail(replaces)}: ${before} rows before, ${state.subscriptions.length} now`,
+    );
   },
   remove: ({ endpoint }) => forget(endpoint),
   send: () => sendToAll(message(1)),
   async sendLater({ seconds }) {
+    const due = new Date(Date.now() + Number(seconds) * 1000);
+    console.log(`queued for ${due.toLocaleTimeString()}`);
     await wait(Number(seconds) * 1000);
-    return sendToAll(message(2));
+    const results = await sendToAll(message(2));
+    console.log(`${new Date().toLocaleTimeString()} ${results.join('\n')}`);
+    return results;
   },
   async handled() {
     for (let i = 0; i < 9; i++) {
@@ -133,6 +144,10 @@ for (const [name, run] of Object.entries(buttons)) {
 }
 log('support', pushSupport());
 // Stands for the app's own record that notifications are on.
+const registration = await navigator.serviceWorker.getRegistration();
+const found = await registration?.pushManager.getSubscription();
+const used = found?.options?.applicationServerKey;
+log('the browser has', found ? { endpoint: found.endpoint.slice(-6), key: used ? btoa(String.fromCharCode(...new Uint8Array(used))).slice(0, 8) : 'hidden' } : 'no subscription');
 const status = await push.status();
 log('status', status);
 if (status.permission === 'granted') log('repair', await push.repair(true));`;
