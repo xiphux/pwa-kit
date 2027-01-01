@@ -47,6 +47,7 @@ export function registerWorker(
   { build, onUpdate, registration: init, onError }: WorkerUpdateOptions,
 ): WorkerUpdates {
   let offered = false;
+  /** Several events ask for the reload of one activation. */
   let reloading = false;
   let registration: ServiceWorkerRegistration | undefined;
   const followed = new WeakSet<ServiceWorker>();
@@ -116,6 +117,9 @@ export function registerWorker(
       else if (supported) await register();
     },
     activate() {
+      // The user can have stopped an earlier reload, when asked about input
+      // that would be lost.
+      reloading = false;
       const waiting = registration?.waiting;
       if (!waiting) {
         reload();

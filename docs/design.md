@@ -90,7 +90,7 @@ On the wire, a message is one `aes128gcm` record (RFC 8188, 8291), with a VAPID 
 - **A worker that was already waiting is offered only after a look for a newer one.** The page can be newer than it, and accepting would reload for the build that is running.
 - **A failed registration is tried again** by the next `check()`.
 - **Reload on a takeover only after `onUpdate` ran in this page**, whichever tab activated the worker. A first install must not reload the page. Neither must a page that is already on that build.
-- **`activate()` reloads at once if nothing is waiting**, so that the button always does something. If the worker has not taken over after 3 s, it reloads anyway, but only after the user has interacted with the page. Otherwise an app that calls `activate()` from `onUpdate` would reload forever with a worker that ignores the message.
+- **`activate()` reloads at once if nothing is waiting**, so that the button always does something, also after the user stopped a reload in the browser's "Leave site?" dialog. If the worker has not taken over after 3 s, it reloads anyway, but only after the user has interacted with the page. Otherwise an app that calls `activate()` from `onUpdate` would reload forever with a worker that ignores the message.
 - **`scriptCheck` parses the page with `DOMParser`**, compares path names, respects `<base>`, bypasses the HTTP cache and gives up after 10 s. Any answer but a good page with a module script means "no update". The running script is read when the check is created.
 
 ## Security

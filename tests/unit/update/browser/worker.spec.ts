@@ -190,6 +190,18 @@ describe('activate', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it('reloads again after the user stopped a reload', async () => {
+    const worker = new FakeWorker('2');
+    registration.waiting = worker;
+    const { updates } = await setUp();
+    updates.activate();
+    registration.waiting = null;
+    worker.become('activated');
+    expect(reload).toHaveBeenCalledOnce();
+    updates.activate();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
   it('reloads after 3 s if the worker does not react', async () => {
     registration.waiting = new FakeWorker('2');
     const { updates } = await setUp();
