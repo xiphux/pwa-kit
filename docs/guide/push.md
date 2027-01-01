@@ -137,6 +137,8 @@ onNotificationTap((url) => router.go(url));
 
 Call it early, once your router can navigate. It also delivers the tap that launched the app, which iOS would otherwise lose.
 
+A tap on the address that is already open is left out. If a dialog or old content could be covering that page, ask for it with `{ includeCurrent: true }` as the second argument, and close the dialog or refresh the page.
+
 ## 7. Send
 
 ```ts

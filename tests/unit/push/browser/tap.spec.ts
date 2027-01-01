@@ -76,6 +76,46 @@ it('ignores where it already is, other origins and other messages', () => {
   expect(open).not.toHaveBeenCalled();
 });
 
+describe('includeCurrent', () => {
+  const tap = { type: 'pwa-kit:tap', id: '1', url: '/start' };
+
+  it('reports a tap on the address that is already open, once', async () => {
+    const open = vi.fn();
+    const other = vi.fn();
+    onNotificationTap(other);
+    onNotificationTap(open, { includeCurrent: true });
+    await settle();
+    claims = [{ id: '1', url: '/start' }];
+    send(tap);
+    await settle();
+    expect(claims).toHaveLength(0);
+    expect(open).toHaveBeenCalledExactlyOnceWith('/start');
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it('leaves out the tap that opened the page there', async () => {
+    claims = [{ id: '1', url: '/start' }];
+    onNotificationTap(expect.unreachable, { includeCurrent: true });
+    await settle();
+    expect(claims).toHaveLength(0);
+  });
+
+  it('reports a tap whose record overtook its message', async () => {
+    claims = [{ id: '1', url: '/start' }];
+    const open = vi.fn();
+    onNotificationTap(open, { includeCurrent: true });
+    await settle();
+    expect(open).not.toHaveBeenCalled();
+    send(tap);
+    expect(open).toHaveBeenCalledExactlyOnceWith('/start');
+  });
+
+  it('still ignores other origins', () => {
+    onNotificationTap(expect.unreachable, { includeCurrent: true });
+    send({ ...tap, url: '//example.org/start' });
+  });
+});
+
 it('stops', async () => {
   claims = [{ id: '1', url: '/x' }];
   const open = vi.fn();

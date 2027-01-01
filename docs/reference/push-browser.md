@@ -87,10 +87,14 @@ For a settings page. It never prompts, and waits for a repair in progress.
 ## `onNotificationTap`
 
 ```ts
-function onNotificationTap(open: (url: string) => void): () => void;
+function onNotificationTap(open: (url: string) => void, options?: NotificationTapOptions): () => void;
 ```
 
-Calls `open` with the path of a tapped notification, including a tap that launched the app. The path is always on your own origin. It is not called for the address that is already open. Returns a function that stops listening.
+Calls `open` with the path of a tapped notification, including a tap that launched the app. The path is always on your own origin. Returns a function that stops listening.
+
+| `NotificationTapOptions` | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `includeCurrent` | `boolean` | `false` | Also calls `open` for a tap on the address that is already open, if the page was running and listening at the time. The tap that opened the page there is still left out |
 
 ## `forgetNotificationTap`
 
