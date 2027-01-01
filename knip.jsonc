@@ -6,6 +6,7 @@
     "src/update/{browser,worker}/index.ts",
     "scripts/*.ts"
   ],
-  // scripts/check-package.ts runs their commands.
-  "ignoreDependencies": ["@arethetypeswrong/cli", "publint"]
+  // scripts/check-package.ts runs the commands of the first two, and
+  // tests/e2e/app.ts serves the files of the last.
+  "ignoreDependencies": ["@arethetypeswrong/cli", "publint", "released"]
 }

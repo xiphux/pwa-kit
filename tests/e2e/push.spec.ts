@@ -1,5 +1,5 @@
 import type { Worker } from '@playwright/test';
-import { type App, expect, type Page, test } from './app.ts';
+import { type App, expect, MIXES, type Page, test } from './app.ts';
 
 test.beforeEach(async ({ context, app }) => {
   await context.grantPermissions(['notifications'], { origin: app.url });
@@ -90,37 +90,45 @@ test('an unreadable push shows the fallback', async ({ page, app }) => {
   await expect.poll(() => shown(page)).toMatchObject([{ title: 'Fallback' }]);
 });
 
-test('a tap reaches a running page once', async ({ page, app }) => {
-  const worker = await open(page, app);
-  await push(page, app, JSON.stringify({ title: 'Hi', url: '/page/1' }));
-  await expect.poll(() => shown(page)).toHaveLength(1);
-  const started = Date.now();
-  await tap(worker);
-  await expect
-    .poll(() => page.evaluate(() => window.taps))
-    .toEqual(['/page/1']);
-  expect(Date.now() - started).toBeLessThan(1000);
-  expect(await shown(page)).toEqual([]);
+for (const versions of MIXES) {
+  test.describe(`${versions.page} page, ${versions.worker} worker`, () => {
+    test.beforeEach(({ app }) => {
+      app.versions = versions;
+    });
 
-  await page.waitForTimeout(300);
-  await page.reload();
-  await page.waitForFunction(() => window.ready);
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.taps)).toEqual([]);
-});
+    test('a tap reaches a running page once', async ({ page, app }) => {
+      const worker = await open(page, app);
+      await push(page, app, JSON.stringify({ title: 'Hi', url: '/page/1' }));
+      await expect.poll(() => shown(page)).toHaveLength(1);
+      const started = Date.now();
+      await tap(worker);
+      await expect
+        .poll(() => page.evaluate(() => window.taps))
+        .toEqual(['/page/1']);
+      expect(Date.now() - started).toBeLessThan(1000);
+      expect(await shown(page)).toEqual([]);
 
-test('a tap waits for a page that was not listening yet', async ({
-  page,
-  app,
-}) => {
-  app.listensLate = true;
-  const worker = await open(page, app);
-  await push(page, app, JSON.stringify({ title: 'Hi', url: '/page/1' }));
-  await expect.poll(() => shown(page)).toHaveLength(1);
-  await tap(worker);
-  await page.waitForTimeout(300);
-  await page.evaluate(() => window.listen());
-  await expect
-    .poll(() => page.evaluate(() => window.taps))
-    .toEqual(['/page/1']);
-});
+      await page.waitForTimeout(300);
+      await page.reload();
+      await page.waitForFunction(() => window.ready);
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.taps)).toEqual([]);
+    });
+
+    test('a tap waits for a page that was not listening yet', async ({
+      page,
+      app,
+    }) => {
+      app.listensLate = true;
+      const worker = await open(page, app);
+      await push(page, app, JSON.stringify({ title: 'Hi', url: '/page/1' }));
+      await expect.poll(() => shown(page)).toHaveLength(1);
+      await tap(worker);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.listen());
+      await expect
+        .poll(() => page.evaluate(() => window.taps))
+        .toEqual(['/page/1']);
+    });
+  });
+}

@@ -35,7 +35,7 @@ Run one at a time:
 - `src/shared/`: what several of them use. It may use only globals that they all have.
 - `tsconfig.{browser,worker,server}.json` give each environment its own globals only. That is what stops a page from importing server code, so never widen one.
 - `tests/unit/` mirrors `src/`. `biome-config.spec.ts` plants mistakes to prove that the nursery lint rules still work.
-- `tests/e2e/` runs against `dist/`, so build first.
+- `tests/e2e/` runs against `dist/`, so build first. The dev dependency `released` is the last published version, which it mixes with the new one.
 
 ## Changelog
 
@@ -64,5 +64,4 @@ npm knows the workflow by its file name, `release.yml`, and checks `repository.u
 - With the next release, let CI upload to npm. 0.1.0 was uploaded by hand.
   1. In the package's settings on npmjs.com, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
   2. Push the tag and approve the version within two days, or the trusted publisher expires. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
-- A test of the released worker with the new page, and the reverse.
 - The ten checks in `tests/device/README.md`, before 1.0.0.

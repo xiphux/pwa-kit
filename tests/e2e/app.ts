@@ -4,12 +4,27 @@ import type { AddressInfo } from 'node:net';
 import { join, normalize } from 'node:path';
 import { test as base } from '@playwright/test';
 
-const DIST = join(import.meta.dirname, '../../dist');
+const ROOT = join(import.meta.dirname, '../..');
+/** Where each version of the library is served from. */
+const LIBRARIES = {
+  new: join(ROOT, 'dist'),
+  released: join(ROOT, 'node_modules/released/dist'),
+};
+type Version = keyof typeof LIBRARIES;
+
+/** In every update, one side is a version ahead of the other for a while. */
+export const MIXES: { page: Version; worker: Version }[] = [
+  { page: 'new', worker: 'new' },
+  { page: 'new', worker: 'released' },
+  { page: 'released', worker: 'new' },
+];
 
 /** A small app on the built library, whose build the test can change. */
 export class App {
   url = '';
   build = '1';
+  /** The version of the library on each side. */
+  versions = { page: 'new', worker: 'new' } as (typeof MIXES)[number];
   /** Whether the page listens for taps as it loads, or when window.listen() is called. */
   listensLate = false;
 
@@ -20,8 +35,8 @@ export class App {
 
   script(): string {
     return `
-import { onNotificationTap } from '/dist/push/browser/index.js';
-import { registerWorker, scriptCheck } from '/dist/update/browser/index.js';
+import { onNotificationTap } from '/${this.versions.page}/push/browser/index.js';
+import { registerWorker, scriptCheck } from '/${this.versions.page}/update/browser/index.js';
 window.build = '${this.build}';
 window.offers = 0;
 window.taps = [];
@@ -39,8 +54,8 @@ window.ready = true;`;
 
   worker(): string {
     return `
-import { installPush } from '/dist/push/worker/index.js';
-import { installUpdates } from '/dist/update/worker/index.js';
+import { installPush } from '/${this.versions.worker}/push/worker/index.js';
+import { installUpdates } from '/${this.versions.worker}/update/worker/index.js';
 installUpdates(self, { build: '${this.build}' });
 self.trace = ['worker started'];
 self.addEventListener('push', () => self.trace.push('push received'));
@@ -59,9 +74,12 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
     }
     if (path === '/sw.js') return ['text/javascript', this.worker()];
     if (path.startsWith('/app-')) return ['text/javascript', this.script()];
-    if (!path.startsWith('/dist/')) return null;
-    const file = join(DIST, normalize(path.slice('/dist'.length)));
-    return ['text/javascript', await readFile(file, 'utf8')];
+    for (const [version, directory] of Object.entries(LIBRARIES)) {
+      if (!path.startsWith(`/${version}/`)) continue;
+      const file = join(directory, normalize(path.slice(version.length + 1)));
+      return ['text/javascript', await readFile(file, 'utf8')];
+    }
+    return null;
   }
 }
 

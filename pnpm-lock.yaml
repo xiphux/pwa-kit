@@ -218,6 +218,9 @@ importers:
       publint:
         specifier: ^0.3.25
         version: 0.3.25
+      released:
+        specifier: npm:@xiphux/pwa-kit@0.1.0
+        version: '@xiphux/pwa-kit@0.1.0'
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1046,6 +1049,10 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@xiphux/pwa-kit@0.1.0':
+    resolution: {integrity: sha512-NRR29k4xFte94N9JyMxGiWRLxijxsvxWGRwnRADkdmyzWFqmMfmdn/iJ+WlVpyQmLNVUPqKuSNILowReyKM4zg==}
+    engines: {node: '>=24'}
 
   ansi-escapes@7.3.0:
     resolution: {integrity: sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==}
@@ -2146,6 +2153,8 @@ snapshots:
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
+
+  '@xiphux/pwa-kit@0.1.0': {}
 
   ansi-escapes@7.3.0:
     dependencies:

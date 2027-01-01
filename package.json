@@ -71,6 +71,7 @@
     "knip": "^6.59.0",
     "lint-staged": "^17.5.1",
     "publint": "^0.3.25",
+    "released": "npm:@xiphux/pwa-kit@0.1.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.0"
   }

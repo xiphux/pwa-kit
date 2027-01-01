@@ -1,4 +1,4 @@
-import { type App, expect, type Page, test } from './app.ts';
+import { type App, expect, MIXES, type Page, test } from './app.ts';
 
 async function open(page: Page, app: App) {
   await page.goto(app.url);
@@ -26,23 +26,52 @@ test('a first install neither offers nor reloads', async ({ page, app }) => {
   expect(loads).toHaveLength(1);
 });
 
-test('offers a new build, and moves to it once', async ({ page, app }) => {
-  await open(page, app);
-  app.build = '2';
-  await check(page);
-  await expect.poll(() => offers(page)).toBe(1);
-  await settle(page);
-  expect(await build(page)).toBe('1');
+for (const versions of MIXES) {
+  test.describe(`${versions.page} page, ${versions.worker} worker`, () => {
+    test.beforeEach(({ app }) => {
+      app.versions = versions;
+    });
 
-  const loads = countLoads(page);
-  const started = Date.now();
-  await page.evaluate(() => window.updates.activate());
-  await page.waitForFunction(() => window.build === '2' && window.ready);
-  expect(Date.now() - started).toBeLessThan(2000);
-  await settle(page);
-  expect(loads).toHaveLength(1);
-  expect(await offers(page)).toBe(0);
-});
+    test('offers a new build, and moves to it once', async ({ page, app }) => {
+      await open(page, app);
+      app.build = '2';
+      await check(page);
+      await expect.poll(() => offers(page)).toBe(1);
+      await settle(page);
+      expect(await build(page)).toBe('1');
+
+      const loads = countLoads(page);
+      const started = Date.now();
+      await page.evaluate(() => window.updates.activate());
+      await page.waitForFunction(() => window.build === '2' && window.ready);
+      expect(Date.now() - started).toBeLessThan(2000);
+      await settle(page);
+      expect(loads).toHaveLength(1);
+      expect(await offers(page)).toBe(0);
+    });
+
+    test('a page on the new build is not disturbed', async ({
+      page,
+      context,
+      app,
+    }) => {
+      await open(page, app);
+      app.build = '2';
+      await check(page);
+      await expect.poll(() => offers(page)).toBe(1);
+
+      const fresh = await context.newPage();
+      const loads = countLoads(fresh);
+      await open(fresh, app);
+      await settle(fresh);
+      expect(await offers(fresh)).toBe(0);
+      await page.evaluate(() => window.updates.activate());
+      await page.waitForFunction(() => window.build === '2');
+      await settle(fresh);
+      expect(loads).toHaveLength(1);
+    });
+  });
+}
 
 test('an update in one tab reloads the other that was offered it', async ({
   page,
@@ -60,27 +89,6 @@ test('an update in one tab reloads the other that was offered it', async ({
   for (const tab of [page, other]) {
     await tab.waitForFunction(() => window.build === '2');
   }
-});
-
-test('a page on the new build is not disturbed', async ({
-  page,
-  context,
-  app,
-}) => {
-  await open(page, app);
-  app.build = '2';
-  await check(page);
-  await expect.poll(() => offers(page)).toBe(1);
-
-  const fresh = await context.newPage();
-  const loads = countLoads(fresh);
-  await open(fresh, app);
-  await settle(fresh);
-  expect(await offers(fresh)).toBe(0);
-  await page.evaluate(() => window.updates.activate());
-  await page.waitForFunction(() => window.build === '2');
-  await settle(fresh);
-  expect(loads).toHaveLength(1);
 });
 
 test('no change is no update', async ({ page, app }) => {

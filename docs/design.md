@@ -138,7 +138,7 @@ The limits of 30, 10, 3 and 1.5 s are for failures. The browser tests measure th
 | Page and worker logic | Vitest with fakes for the browser APIs, one test for each rule above |
 | Real update lifecycle | Playwright: two builds served in turn, prompt, dismiss, activate, two tabs, first install, same build |
 | Real push event | Chromium through DevTools' `ServiceWorker.deliverPushMessage`. Taps by dispatching `notificationclick` in the worker, with and without a listening page |
-| Mixed versions | The unit tests spell out each message in the table above, so that changing one fails. From the first release on, also the last released worker with the new page, and the reverse |
+| Mixed versions | The unit tests spell out each message in the table above, so that changing one fails. Playwright runs taps and updates with the last released worker under the new page, and the reverse |
 | The package | The packed tarball: publint, attw, and an import of each entry |
 | The lint rules | Biome on planted mistakes, since nursery rules can change in any release |
 
