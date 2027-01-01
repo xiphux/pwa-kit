@@ -168,6 +168,16 @@ it('reloads once when another tab accepts the update', async () => {
   expect(reload).toHaveBeenCalledOnce();
 });
 
+it('reloads for a later update after the user stopped a reload', async () => {
+  registration.waiting = new FakeWorker('2');
+  await setUp();
+  takeOver();
+  registration.find(new FakeWorker('3'));
+  await settle();
+  takeOver();
+  expect(reload).toHaveBeenCalledTimes(2);
+});
+
 describe('activate', () => {
   it('tells the worker to take over, then reloads once', async () => {
     const worker = new FakeWorker('2');

@@ -64,6 +64,7 @@ export function registerWorker(
     // No answer counts as an update: a needless prompt beats a lost one.
     if (answer === build || worker.state === 'redundant') return;
     offered = true;
+    reloading = false;
     onUpdate();
   }
 
