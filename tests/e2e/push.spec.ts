@@ -5,6 +5,25 @@ test.beforeEach(async ({ context, app }) => {
   await context.grantPermissions(['notifications'], { origin: app.url });
 });
 
+/**
+ * After a failure, says how far the push came. A notification once failed to
+ * appear in CI, and nothing showed where the push was lost.
+ */
+test.afterEach(async ({ context, page }, { status, expectedStatus }) => {
+  if (status === expectedStatus) return;
+  for (const worker of context.serviceWorkers()) {
+    const trace = await worker.evaluate(() => Reflect.get(globalThis, 'trace'));
+    console.log('Service worker:', worker.url(), trace);
+  }
+  const found = await page.evaluate(async () => ({
+    permission: Notification.permission,
+    workers: (await navigator.serviceWorker.getRegistrations()).map(
+      ({ active }) => active?.state,
+    ),
+  }));
+  console.log('Page:', found);
+});
+
 async function open(page: Page, app: App, path = '/'): Promise<Worker> {
   await page.goto(app.url + path);
   await page.waitForFunction(() => window.ready);

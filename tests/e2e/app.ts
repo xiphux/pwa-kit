@@ -42,6 +42,13 @@ window.ready = true;`;
 import { installPush } from '/dist/push/worker/index.js';
 import { installUpdates } from '/dist/update/worker/index.js';
 installUpdates(self, { build: '${this.build}' });
+self.trace = ['worker started'];
+self.addEventListener('push', () => self.trace.push('push received'));
+const show = self.registration.showNotification.bind(self.registration);
+self.registration.showNotification = (...args) => show(...args).then(
+  () => { self.trace.push('notification shown'); },
+  (error) => { self.trace.push('notification refused: ' + error); throw error; },
+);
 installPush(self, { fallback: { title: 'Fallback' } });
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));`;
   }
