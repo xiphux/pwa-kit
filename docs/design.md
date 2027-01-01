@@ -38,13 +38,13 @@ On iOS 27.3.1 a subscription [survived ten such pushes in a row](../tests/device
 
 On iOS, tapping a notification when the app is not running launches the app at its `start_url` first, and sends `notificationclick` to the worker afterwards. The worker finds a window, but a message to it is lost if the page is not listening yet. `openWindow(path)` does not help, since iOS can ignore the path. Therefore:
 
-1. The worker starts writing `{ v: 1, id, url, at }` to Cache Storage, without awaiting it, because an extra `await` can cost the user activation that `openWindow` needs.
+1. The worker starts writing `{ v: 1, id, url, at }` to Cache Storage, in a cache named `pwa-kit-tap:` and its scope, without awaiting it, because an extra `await` can cost the user activation that `openWindow` needs.
 2. It posts the tap to the first window within its scope, and focuses that window after posting. With no window it calls `openWindow(url)`.
 3. `onNotificationTap` listens, then asks the worker for the record. The worker finishes any write in progress, deletes the record and returns it. After a live message the page claims the record too, so that it cannot fire on a later load.
 4. Both routes carry the tap's `id`, and the page opens each once.
 5. A record claimed while nobody listens any more, as when an app replaces its launch screen, waits in the page for the next listener. The worker may have to start first, so the page waits 10 s for its answer.
 
-A record expires after five minutes, and one from the future counts as expired. A URL is resolved against the worker's origin and refused unless the origin is the same, which also excludes `javascript:`. A tap without a usable URL brings the app forward where it is, or opens its scope if it is not running.
+A record expires after five minutes, and one from the future counts as expired. A URL is resolved against the worker's scope and refused unless the origin is the same, which also excludes `javascript:`. A tap without a usable URL brings the app forward where it is, or opens its scope if it is not running.
 
 ### Lost subscriptions
 
@@ -110,7 +110,7 @@ The design takes the second: `fcm.googleapis.com`, `jmt17.google.com`, `*.push.a
 
 **Payloads.** The push service cannot read them, but the lock screen shows them. Whether to include content is the app's decision.
 
-**Taps.** Same-origin only, as above. The record is per browser and not per account, hence `forgetNotificationTap()` at sign-out.
+**Taps.** Same-origin only, as above. Apps on one origin share its storage and see each other's windows, so the record and the windows are kept apart by the worker's scope. That only prevents mix-ups, as an origin is one security boundary. It cannot separate an app from one whose scope lies inside its own. The record is per browser and not per account, hence `forgetNotificationTap()` at sign-out.
 
 ## Cost
 

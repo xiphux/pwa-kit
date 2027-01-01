@@ -59,6 +59,18 @@ describe('with a callback', () => {
     expect(tray[0]?.options.data).toEqual({ url: '/mine' });
   });
 
+  it('leaves out the windows of other apps on the origin', async () => {
+    const notification = vi.fn((_payload: unknown, _context: object) => ({
+      title: 'x',
+    }));
+    const { push, windows, fakes } = setUp({ notification });
+    fakes.registration.scope = 'https://app.example/app/';
+    const own = fakeWindow('https://app.example/app/inbox');
+    windows.push(fakeWindow('https://app.example/other/'), own);
+    await push({});
+    expect(notification.mock.calls[0]?.[1]).toEqual({ windows: [own] });
+  });
+
   it("keeps the app's data beside the URL", async () => {
     const { push, tray } = setUp({
       notification: () => ({

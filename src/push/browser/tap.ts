@@ -4,8 +4,8 @@ import {
   isTap,
   messageType,
   TAP,
-  TAP_CACHE,
   type Tap,
+  tapCache,
 } from '../../shared/protocol.js';
 
 /** Nobody waits for the claim, and the worker may have to start first. */
@@ -89,5 +89,10 @@ function deliver(tap: Tap): void {
 export async function forgetNotificationTap(): Promise<void> {
   kept = null;
   if (typeof caches === 'undefined') return;
-  await caches.delete(TAP_CACHE).catch(() => false);
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) await caches.delete(tapCache(registration.scope));
+  } catch {
+    // A browser that refuses its storage has no record either.
+  }
 }

@@ -5,6 +5,7 @@ import type {
   PushNotification,
   PushWorkerOptions,
 } from './install.js';
+import { appWindows } from './windows.js';
 
 const DECIDE_TIMEOUT_MS = 3000;
 /** Of the time in which WebKit wants to see a notification. */
@@ -40,9 +41,9 @@ async function decide(
   try {
     const content = notification
       ? await withTimeLimit(
-          scope.clients
-            .matchAll({ type: 'window', includeUncontrolled: true })
-            .then((windows) => notification(payload, { windows })),
+          appWindows(scope).then((windows) =>
+            notification(payload, { windows }),
+          ),
           DECIDE_TIMEOUT_MS,
         )
       : fromPushMessage(payload);

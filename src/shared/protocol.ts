@@ -13,8 +13,11 @@ export const TAP = 'pwa-kit:tap';
 /** Page to worker, with a port: take the recorded tap. Answered with a Tap or null. */
 export const CLAIM_TAP = 'pwa-kit:claim-tap';
 
-/** The Cache Storage cache that holds the recorded tap. */
-export const TAP_CACHE = 'pwa-kit-tap';
+/**
+ * The Cache Storage cache that holds the recorded tap. One for each worker,
+ * named by its scope, because apps on the same origin share the storage.
+ */
+export const tapCache = (scope: string) => `pwa-kit-tap:${scope}`;
 
 export interface Tap {
   id: string;

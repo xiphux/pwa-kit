@@ -1,5 +1,6 @@
 import { TAP } from '../../shared/protocol.js';
 import type { TapRecord } from './tap-record.js';
+import { appWindows } from './windows.js';
 
 /**
  * Bring the app forward at a tapped notification's page.
@@ -20,11 +21,7 @@ export async function openTap(
   // which another await in front of it can use up.
   const recorded = tap ? taps.write(tap) : undefined;
   try {
-    const windows = await scope.clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true,
-    });
-    const open = windows.find((window) => window.url.startsWith(home));
+    const [open] = await appWindows(scope);
     if (!open) {
       await scope.clients.openWindow(target?.href ?? home);
       return;

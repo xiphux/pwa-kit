@@ -30,13 +30,13 @@ notification?: (
 ) => PushNotification | Promise<PushNotification>;
 ```
 
-`payload` is the message's parsed JSON, or its text if it is not JSON. `windows` are the app's open windows.
+`payload` is the message's parsed JSON, or its text if it is not JSON. `windows` are the open windows within the worker's scope.
 
 `PushNotification` is a [`NotificationContent`](#notificationcontent) with one more field:
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `handled` | `boolean` | `false` | An open window has already told the user, so nothing is shown. Apple's devices are the exception: there the notification is shown silently and closed at once, which an iPhone still shows as a banner. Its `tag` is replaced, and `onTrayChange` is not called |
+| `handled` | `boolean` | `false` | A visible window has already told the user, so nothing is shown. Without a visible window, Chrome can show a notification of its own instead. Apple's devices are the exception: there the notification is shown silently and closed at once, which an iPhone still shows as a banner. Its `tag` is replaced, and `onTrayChange` is not called |
 
 ## `NotificationContent`
 

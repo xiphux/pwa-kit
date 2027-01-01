@@ -18,7 +18,7 @@ export interface NotificationContent {
 /** What the `notification` callback answers. */
 export interface PushNotification extends NotificationContent {
   /**
-   * An open window has already told the user. Nothing is shown then, except on
+   * A visible window has already told the user. Nothing is shown then, except on
    * Apple's devices, which show a silent banner whatever a worker does.
    */
   handled?: boolean;
@@ -50,7 +50,7 @@ export function installPush(
   scope: ServiceWorkerGlobalScope,
   options: PushWorkerOptions,
 ): void {
-  const taps = createTapRecord(scope.caches);
+  const taps = createTapRecord(scope.caches, scope.registration.scope);
 
   async function trayChanged(change: 'shown' | 'removed') {
     try {

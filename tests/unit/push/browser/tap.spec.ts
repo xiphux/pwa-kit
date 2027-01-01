@@ -22,7 +22,10 @@ beforeEach(async () => {
     },
   };
   workers = new EventTarget();
-  workers.getRegistration = async () => ({ active });
+  workers.getRegistration = async () => ({
+    active,
+    scope: 'https://app.example/',
+  });
   vi.stubGlobal('navigator', { serviceWorker: workers });
   vi.stubGlobal('location', new URL('https://app.example/start'));
 });
@@ -93,11 +96,25 @@ it('does nothing without service workers, or without one', async () => {
 it('forgets a tap that nobody claimed', async () => {
   const { caches, stores } = fakeCaches();
   vi.stubGlobal('caches', caches);
-  await caches.open('pwa-kit-tap');
+  await caches.open('pwa-kit-tap:https://app.example/');
+  await caches.open('pwa-kit-tap:https://app.example/other/');
   await forgetNotificationTap();
-  expect(stores.size).toBe(0);
+  expect([...stores.keys()]).toEqual([
+    'pwa-kit-tap:https://app.example/other/',
+  ]);
+});
+
+it('has nothing to forget without a worker or storage', async () => {
+  const { caches, stores } = fakeCaches();
+  vi.stubGlobal('caches', caches);
+  await caches.open('pwa-kit-tap:https://app.example/');
+  workers.getRegistration = async () => undefined;
+  await forgetNotificationTap();
+  workers.getRegistration = () => Promise.reject(new Error('no'));
+  await forgetNotificationTap();
   vi.stubGlobal('caches', undefined);
   await forgetNotificationTap();
+  expect(stores.size).toBe(1);
 });
 
 describe('a tap claimed while nobody listens', () => {

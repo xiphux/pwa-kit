@@ -61,6 +61,15 @@ it('gives a tap to one of two pages that ask at once', async () => {
   expect(answers.filter(Boolean)).toHaveLength(1);
 });
 
+it('leaves the tap of another app on the origin alone', async () => {
+  const { click, answer, stores } = setUp();
+  const other = 'pwa-kit-tap:https://app.example/other/';
+  stores.set(other, new Map([['https://pwa-kit.invalid/tap', '{}']]));
+  expect(await answer(CLAIM)).toBeNull();
+  await click({ url: '/x' });
+  expect(stores.get(other)?.size).toBe(1);
+});
+
 it('answers only when a record being written is there', async () => {
   const { click, answer } = setUp();
   const clicked = click({ url: '/x' });
@@ -102,9 +111,10 @@ it.each([
 ])('ignores a record with %s, and drops it', async (_what, record) => {
   const { answer, stores } = setUp();
   const key = 'https://pwa-kit.invalid/tap';
-  stores.set('pwa-kit-tap', new Map([[key, JSON.stringify(record)]]));
+  const cache = 'pwa-kit-tap:https://app.example/';
+  stores.set(cache, new Map([[key, JSON.stringify(record)]]));
   expect(await answer(CLAIM)).toBeNull();
-  expect(stores.get('pwa-kit-tap')?.size).toBe(0);
+  expect(stores.get(cache)?.size).toBe(0);
 });
 
 it.each([

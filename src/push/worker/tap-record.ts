@@ -1,4 +1,4 @@
-import { isTap, TAP_CACHE, type Tap } from '../../shared/protocol.js';
+import { isTap, type Tap, tapCache } from '../../shared/protocol.js';
 
 /** Cache keys are URLs. This one is never fetched, and `.invalid` never resolves. */
 const KEY = 'https://pwa-kit.invalid/tap';
@@ -24,18 +24,22 @@ export interface TapRecord {
   claim(): Promise<Tap | null>;
 }
 
-export function createTapRecord(storage: CacheStorage): TapRecord {
+export function createTapRecord(
+  storage: CacheStorage,
+  scope: string,
+): TapRecord {
+  const name = tapCache(scope);
   let writing: Promise<void> = Promise.resolve();
 
   async function put(tap: Tap) {
     const record: StoredTap = { v: VERSION, ...tap, at: Date.now() };
-    const cache = await storage.open(TAP_CACHE);
+    const cache = await storage.open(name);
     await cache.put(KEY, new Response(JSON.stringify(record)));
   }
 
   async function take(): Promise<Tap | null> {
     await writing;
-    const cache = await storage.open(TAP_CACHE);
+    const cache = await storage.open(name);
     const found = await cache.match(KEY);
     if (!found) return null;
     // Read before deleting, in case a browser drops the body with the entry.
