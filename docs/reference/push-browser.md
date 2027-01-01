@@ -26,7 +26,7 @@ The subscription of this browser. Create one and share it: calls on one client r
 | `publicKey` | `() => Promise<string \| null>` | required | Gets the server's VAPID public key, or `null` if push is not configured |
 | `save` | `(subscription: SubscriptionJson, context: { replaces?: string }) => Promise<void>` | required | Stores the subscription. Must be an upsert by endpoint, and reject on failure. `replaces` is an endpoint that this one supersedes, whose row can be deleted |
 | `remove` | `(endpoint: string) => Promise<void>` | required | Deletes the stored subscription |
-| `registration` | `() => Promise<ServiceWorkerRegistration \| undefined>` | the page's own | The service worker to subscribe with |
+| `registration` | `() => Promise<ServiceWorkerRegistration \| undefined>` | `navigator.serviceWorker.ready` | The service worker to subscribe with. The default waits for one that your app registered, and registers none itself. A function of your own is also called by `unsubscribe()`, and by `status()` once permission is granted, so one that registers the worker does it there too |
 
 Each has 10 seconds to answer. The first two make up `SubscriptionStore`, which the [worker](push-worker.md#pushworkeroptions) takes too.
 
@@ -45,7 +45,7 @@ Asks for permission if needed, subscribes and saves. Call it directly from a cli
 | `'denied'` | Notifications are blocked. Only the browser's settings can change that |
 | `'dismissed'` | The prompt was closed without an answer |
 | `'not-configured'` | `publicKey()` gave `null` |
-| `'no-worker'` | No service worker was ready within 10 seconds |
+| `'no-worker'` | No service worker was ready within 10 seconds, or none was registered |
 | `'refused'` | The browser or its push service refused, or took over 30 seconds |
 | `'not-saved'` | `publicKey()` or `save()` failed |
 

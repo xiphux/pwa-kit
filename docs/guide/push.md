@@ -46,6 +46,16 @@ Four rules for the table:
 
 ## 3. Subscribe in the page
 
+A subscription belongs to a service worker, so register yours when the app starts:
+
+```ts
+navigator.serviceWorker?.register('/sw.js').catch(reportError);
+```
+
+Skip this if something registers it already, such as [`registerWorker()`](updates.md#ask-the-user) or a build plugin. Without a worker, `subscribe()` fails with `no-worker` after 10 seconds.
+
+Then create the client:
+
 ```ts
 import { createPushClient, pushSupport } from '@xiphux/pwa-kit/push/browser';
 
@@ -182,6 +192,23 @@ await Promise.all(Array.from({ length: 50 }, work));
 Delete a subscription on `gone` only. A `rejected` push usually means that the VAPID setup is wrong, and deleting on it could wipe every subscription you have.
 
 The push service cannot read a message, but the lock screen shows it. Keep private content out of it if that matters to your users.
+
+### Send a test to this device
+
+A test button has to name this browser's row. If every browser has a session of its own, send to the row of the session that asks. Otherwise, have your server answer a save with the row's ID, and remember it in the page:
+
+```ts
+let deviceId: string | undefined;
+
+const push = createPushClient({
+  save: async (subscription, { replaces }) => {
+    deviceId = await api.saveSubscription(subscription, replaces);
+  },
+  // publicKey and remove as before
+});
+```
+
+`repair()` saves a good subscription again on each page load, so the ID is known soon after the app starts. Check on the server that the row belongs to the user. Use an ID and not the endpoint, which is a [secret](../design.md#security).
 
 ## 8. Turn it off
 

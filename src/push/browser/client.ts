@@ -17,7 +17,10 @@ const SUBSCRIBE_TIMEOUT_MS = 30_000;
 export interface PushClientOptions extends SubscriptionStore {
   /** Delete the stored subscription. */
   remove: (endpoint: string) => Promise<void>;
-  /** Default: navigator.serviceWorker.ready, given up on after 10 s. */
+  /**
+   * Default: navigator.serviceWorker.ready, given up on after 10 s. The app
+   * registers the worker.
+   */
   registration?: () => Promise<ServiceWorkerRegistration | undefined>;
 }
 
@@ -29,6 +32,7 @@ export type SubscribeFailure =
   | 'dismissed'
   /** publicKey() gave null. */
   | 'not-configured'
+  /** None was ready within 10 s, or none was registered. */
   | 'no-worker'
   /** The browser or its push service refused, or took over 30 s. */
   | 'refused'
