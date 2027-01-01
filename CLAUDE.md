@@ -62,7 +62,6 @@ npm knows the workflow by its file name, `release.yml`, and checks `repository.u
 With the first release:
 
 - Remove `"private": true` from `package.json`.
-- Protect the version tags.
 - Set npm up, in this order. It accepts a trusted publisher only for a package that exists, and it expires if it is not used within two days.
   1. Turn on two-factor authentication.
   2. On the release commit, run `npm login`, `pnpm build` and `npm stage publish --access public`. This creates the package, with an empty placeholder version.
