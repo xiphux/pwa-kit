@@ -53,21 +53,14 @@ The run waits an hour for the approval. After that, approve it and re-run the fa
 
 If a release is bad, reject it on npm, cancel the run, and fix it in the next patch version.
 
-If staging fails to sign in to npm, download the run's `package` artifact, run `npm stage publish` on that file yourself and approve it. Then create the GitHub release by hand, with the version's changelog section as its notes.
+If staging fails to sign in to npm, download the run's `package` artifact, run `npm stage publish` on that file yourself and approve it. Then create the GitHub release by hand, with the version's changelog section as its notes. Don't re-run the failed job, which would only fail again.
 
 npm knows the workflow by its file name, `release.yml`, and checks `repository.url` in `package.json`.
 
 ## Setup still to do
 
-With the first release:
-
-- Set npm up, in this order. It accepts a trusted publisher only for a package that exists, and it expires if it is not used within two days.
-  1. On the release commit, run `npm login`, `pnpm build` and `npm stage publish --access public`. This creates the package, with an empty placeholder version.
-  2. Reject that staged version, so that the real one comes from CI.
-  3. In the package's settings, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
-  4. Push the tag and approve the version within two days. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
-
-After it:
-
+- With the next release, let CI upload to npm. 0.1.0 was uploaded by hand.
+  1. In the package's settings on npmjs.com, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
+  2. Push the tag and approve the version within two days, or the trusted publisher expires. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
 - A test of the released worker with the new page, and the reverse.
 - The ten checks in `tests/device/README.md`, before 1.0.0.
