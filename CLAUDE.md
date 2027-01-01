@@ -43,7 +43,6 @@ The pre-commit hook needs [gitleaks](https://github.com/gitleaks/gitleaks#instal
 
 With the first push:
 
-- GitHub settings: merge commits only, branch protection with the checks `checks` and `tests`, secret scanning, Dependabot alerts.
 - Renovate's access to the repository.
 
 With the first release:
