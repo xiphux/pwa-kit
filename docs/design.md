@@ -100,7 +100,7 @@ On the wire, a message is one `aes128gcm` record (RFC 8188, 8291), with a VAPID 
 - *Refuse private addresses* accepts any public host, but it has to hold at the time of sending: the name can resolve to something else by then. It needs a custom DNS lookup for each connection.
 - *Accept only known push services* needs no DNS and is easy to test. It has to be extended when a browser brings a new service.
 
-The design takes the second: `fcm.googleapis.com`, `jmt17.google.com`, `*.push.apple.com`, `*.push.services.mozilla.com` and `*.notify.windows.com`, and whatever the operator adds with `extraHosts`. `jmt17.google.com` is what [Chromium's source](https://chromium.googlesource.com/chromium/src/+/main/components/push_messaging/push_messaging_constants.cc) gives to every channel but stable. The endpoint must also use `https:`, have no port, user name or password, and be at most 1024 characters. The check runs when a subscription is parsed and again on each send, which covers rows stored earlier. Redirects are not followed.
+The design takes the second: `fcm.googleapis.com`, `jmt17.google.com`, `*.push.apple.com`, `*.push.services.mozilla.com` and `*.notify.windows.com`, and whatever the operator adds with `extraHosts`. `jmt17.google.com` is what [Chromium's source](https://chromium.googlesource.com/chromium/src/+/main/components/push_messaging/push_messaging_utils.cc) gives to every channel but stable. The endpoint must also use `https:`, have no port, user name or password, and be at most 1024 characters. The check runs when a subscription is parsed and again on each send, which covers rows stored earlier. Redirects are not followed.
 
 `extraHosts` is for operators and must never come from a client. An entry for an internal host is honored.
 
