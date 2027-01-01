@@ -84,6 +84,23 @@ describe('with a callback', () => {
   });
 
   it.each([
+    ['the options', { options: { data: { url: '/mine' } } }, '/mine'],
+    [
+      'url, over the options',
+      { url: '/x', options: { data: { url: '/mine' } } },
+      '/x',
+    ],
+    ['the defaults', {}, '/home'],
+  ])('takes the URL from %s', async (_what, content, url) => {
+    const { push, tray } = setUp({
+      defaults: { data: { url: '/home' } },
+      notification: () => ({ title: 'x', ...content }),
+    });
+    await push({});
+    expect(tray[0]?.options.data).toEqual({ url });
+  });
+
+  it.each([
     [
       'throws',
       () => {

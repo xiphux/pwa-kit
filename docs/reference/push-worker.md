@@ -44,7 +44,7 @@ notification?: (
 | --- | --- | --- |
 | `title` | `string` | Required. An empty one shows the fallback |
 | `url` | `string` | Same-origin path that a tap opens. Without one, a tap only brings the app forward |
-| `options` | `NotificationOptions`, and `renotify` | Passed to `showNotification()`. `data` has to be an object, because `url` is stored in it too |
+| `options` | `NotificationOptions`, and `renotify` | Passed to `showNotification()`. `data` has to be an object, because `url` is stored in it as `data.url`. A `data.url` of your own works too, if you leave out `url` |
 
 If the browser refuses the options, the fallback's title is shown alone.
 

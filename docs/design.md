@@ -71,7 +71,9 @@ Fields are only ever added and unknown ones are ignored, because **a device's wo
 | `{ type: 'pwa-kit:tap', id, url }` | worker to page | none |
 | `{ type: 'pwa-kit:claim-tap' }` with a port | page to worker | `{ id, url }` or `null` |
 
-The first two keep the names that Workbox uses, so a page that used `workbox-window` can still activate the first worker that uses pwa-kit.
+A notification that is already on the screen outlives an update, so its `data.url`, where the worker keeps the URL to open, is part of the contract too.
+
+`SKIP_WAITING` is the name that Workbox uses, so a page that used `workbox-window` can still activate the first worker that uses pwa-kit.
 
 On the wire, a message is one `aes128gcm` record (RFC 8188, 8291), with a VAPID header (RFC 8292). Stored subscriptions and VAPID keys have the same form as with the `web-push` package, so neither needs migrating.
 

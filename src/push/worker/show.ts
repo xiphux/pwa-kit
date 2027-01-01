@@ -86,7 +86,7 @@ async function show(
     await registration.showNotification(title, {
       ...defaults,
       ...defined(options),
-      data: { ...defaults?.data, ...options?.data, url },
+      data: { ...defaults?.data, ...options?.data, ...defined({ url }) },
     } as NotificationOptions);
   } catch {
     await registration.showNotification(fallback.title);
