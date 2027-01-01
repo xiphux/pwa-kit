@@ -35,7 +35,7 @@ Run one at a time:
 - `src/shared/`: what several of them use. It may use only globals that they all have.
 - `tsconfig.{browser,worker,server}.json` give each environment its own globals only. That is what stops a page from importing server code, so never widen one.
 - `tests/unit/` mirrors `src/`. `biome-config.spec.ts` plants mistakes to prove that the nursery lint rules still work.
-- `tests/e2e/` runs against `dist/`, so build first. The dev dependency `released` is the last published version, which it mixes with the new one.
+- `tests/e2e/` runs against `dist/`, so build first. The dev dependency `released` is the last published version, which it mixes with the new one. Renovate moves it after a release.
 
 ## Changelog
 

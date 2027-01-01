@@ -9,5 +9,17 @@
       matchDepTypes: ['devDependencies'],
       commitMessagePrefix: 'deps(dev):',
     },
+    {
+      // This library's own last version, which the browser tests mix with the
+      // new one. Until it follows a release, they test against one that fewer
+      // and fewer people have. The preset would wait a week, and leave a 0.x
+      // minor to a person.
+      matchDepNames: ['released'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: null,
+      minimumReleaseAge: null,
+      schedule: ['at any time'],
+      automerge: true,
+    },
   ],
 }

@@ -219,8 +219,8 @@ importers:
         specifier: ^0.3.25
         version: 0.3.25
       released:
-        specifier: npm:@xiphux/pwa-kit@0.1.0
-        version: '@xiphux/pwa-kit@0.1.0'
+        specifier: npm:@xiphux/pwa-kit@0.2.0
+        version: '@xiphux/pwa-kit@0.2.0'
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1050,8 +1050,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@xiphux/pwa-kit@0.1.0':
-    resolution: {integrity: sha512-NRR29k4xFte94N9JyMxGiWRLxijxsvxWGRwnRADkdmyzWFqmMfmdn/iJ+WlVpyQmLNVUPqKuSNILowReyKM4zg==}
+  '@xiphux/pwa-kit@0.2.0':
+    resolution: {integrity: sha512-n52D9lHHoBZ3C6NqC6akVdNVr8Aoj49weroUd8FqBvwh3a96KOrbxVECBofeKKBUn2BRgMZOP1I5knLVyq/R4w==}
     engines: {node: '>=24'}
 
   ansi-escapes@7.3.0:
@@ -2154,7 +2154,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@xiphux/pwa-kit@0.1.0': {}
+  '@xiphux/pwa-kit@0.2.0': {}
 
   ansi-escapes@7.3.0:
     dependencies:
