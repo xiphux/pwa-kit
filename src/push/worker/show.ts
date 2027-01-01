@@ -1,6 +1,10 @@
 import type { PushMessage } from '../../shared/message.js';
 import { withTimeLimit } from '../../shared/time-limit.js';
-import type { NotificationContent, PushWorkerOptions } from './install.js';
+import type {
+  NotificationContent,
+  PushNotification,
+  PushWorkerOptions,
+} from './install.js';
 
 const DECIDE_TIMEOUT_MS = 3000;
 /** Of the time in which WebKit wants to see a notification. */
@@ -18,16 +22,13 @@ export async function showPush(
   data: PushMessageData | null,
 ): Promise<boolean> {
   const content = await decide(scope, options, readPayload(data));
-  if (content === 'handled') {
-    await satisfyApple(scope.registration, options.fallback);
+  if (content.handled) {
+    if (await mayBeApple(scope.registration)) {
+      await showAndClose(scope.registration, content, options);
+    }
     return false;
   }
-  try {
-    await show(scope.registration, content, options.defaults);
-  } catch {
-    // A browser can refuse the options, as it does `renotify` without a tag.
-    await scope.registration.showNotification(options.fallback.title);
-  }
+  await show(scope.registration, content, options);
   return true;
 }
 
@@ -35,7 +36,7 @@ async function decide(
   scope: ServiceWorkerGlobalScope,
   { notification, fallback }: PushWorkerOptions,
   payload: unknown,
-): Promise<NotificationContent | 'handled'> {
+): Promise<PushNotification> {
   try {
     const content = notification
       ? await withTimeLimit(
@@ -45,7 +46,6 @@ async function decide(
           DECIDE_TIMEOUT_MS,
         )
       : fromPushMessage(payload);
-    if (content === 'handled') return content;
     return typeof content?.title === 'string' && content.title
       ? content
       : fallback;
@@ -75,16 +75,21 @@ function fromPushMessage(payload: unknown): NotificationContent | undefined {
   };
 }
 
-function show(
+/** A browser can refuse the options, as it does `renotify` without a tag. */
+async function show(
   registration: ServiceWorkerRegistration,
   { title, url, options }: NotificationContent,
-  defaults: NotificationContent['options'],
+  { defaults, fallback }: PushWorkerOptions,
 ): Promise<void> {
-  return registration.showNotification(title, {
-    ...defaults,
-    ...defined(options),
-    data: { ...defaults?.data, ...options?.data, url },
-  } as NotificationOptions);
+  try {
+    await registration.showNotification(title, {
+      ...defaults,
+      ...defined(options),
+      data: { ...defaults?.data, ...options?.data, url },
+    } as NotificationOptions);
+  } catch {
+    await registration.showNotification(fallback.title);
+  }
 }
 
 /** Without the fields that are undefined, which would hide a default. */
@@ -93,29 +98,42 @@ const defined = (fields: object = {}) =>
     Object.entries(fields).filter(([, value]) => value !== undefined),
   );
 
-/**
- * Show and close a silent notification, unless this subscription is known not
- * to be Apple's. An open window already told the user, but WebKit counts only
- * notifications.
- */
-async function satisfyApple(
-  registration: ServiceWorkerRegistration,
-  fallback: NotificationContent,
-): Promise<void> {
+/** Whether WebKit's limit applies: yes, unless the push service is known to be another. */
+async function mayBeApple({
+  pushManager,
+}: ServiceWorkerRegistration): Promise<boolean> {
   const subscription = await withTimeLimit(
-    registration.pushManager.getSubscription(),
+    pushManager.getSubscription(),
     ASK_TIMEOUT_MS,
   ).catch(() => null);
-  if (
-    subscription &&
-    !new URL(subscription.endpoint).hostname.endsWith('.push.apple.com')
-  ) {
-    return;
-  }
-  await registration.showNotification(fallback.title, {
-    tag: HANDLED_TAG,
-    silent: true,
-  });
+  return (
+    !subscription ||
+    new URL(subscription.endpoint).hostname.endsWith('.push.apple.com')
+  );
+}
+
+/**
+ * Show a notification that the user does not need, and take it out of the tray.
+ * iOS shows its banner all the same, so it has the real content. It has a tag
+ * of its own, or it would take an unread notification with the same tag along.
+ */
+async function showAndClose(
+  registration: ServiceWorkerRegistration,
+  content: NotificationContent,
+  options: PushWorkerOptions,
+): Promise<void> {
+  const quiet = { tag: HANDLED_TAG, silent: true };
+  // A browser refuses a silent notification that vibrates.
+  const { vibrate: _, ...defaults } = (options.defaults ?? {}) as Vibrating;
+  const { vibrate: __, ...own } = (content.options ?? {}) as Vibrating;
+  await show(
+    registration,
+    { ...content, options: { ...own, ...quiet } },
+    { ...options, defaults },
+  );
   const shown = await registration.getNotifications({ tag: HANDLED_TAG });
   for (const notification of shown) notification.close();
 }
+type Vibrating = NonNullable<NotificationContent['options']> & {
+  vibrate?: unknown;
+};

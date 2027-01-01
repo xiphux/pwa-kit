@@ -98,18 +98,18 @@ A device's worker can be older than your server. Only ever add fields to a messa
 
 ### When the app is already open
 
-The callback also gets the open windows. If one of them tells the user itself, return `'handled'`:
+The callback also gets the open windows. If one of them tells the user itself, say so with `handled`:
 
 ```ts
 notification: (payload, { windows }) => {
+  const content = toNotification(payload);
   const open = windows.find((window) => window.focused);
-  if (!open) return toNotification(payload);
-  open.postMessage({ type: 'new-message', payload });
-  return 'handled';
+  open?.postMessage({ type: 'new-message', payload });
+  return { ...content, handled: open !== undefined };
 },
 ```
 
-On Apple devices this still shows a silent notification with the fallback's title, whose banner the user sees, because WebKit [removes a subscription](../design.md#every-push-shows-something) whose pushes show nothing.
+Nothing is then shown, except on Apple devices. An iPhone still shows a banner, without a sound, because WebKit [removes a subscription](../design.md#every-push-shows-something) whose pushes show nothing.
 
 ## 5. Keep the subscription alive
 

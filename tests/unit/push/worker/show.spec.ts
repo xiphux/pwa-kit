@@ -105,18 +105,42 @@ it('shows a plain fallback if the browser refuses the options', async () => {
   expect(tray).toMatchObject([{ title: 'App', options: {} }]);
 });
 
-describe("after 'handled'", () => {
-  const notification = () => 'handled' as const;
+describe('after a handled push', () => {
+  const notification = () => ({
+    title: 'Hi',
+    url: '/x',
+    options: { body: 'There', tag: 'chat', vibrate: [1] },
+    handled: true,
+  });
 
   it('shows a silent notification to Apple, and closes it', async () => {
-    const { push, tray, fakes } = setUp({ notification });
+    const { push, tray, fakes } = setUp({
+      notification,
+      defaults: { icon: '/i.png', vibrate: [1] } as never,
+    });
     fakes.registration.pushManager.current = fakeSubscription(APPLE);
     await push({});
     expect(fakes.registration.showNotification).toHaveBeenCalledExactlyOnceWith(
-      'App',
-      expect.objectContaining({ silent: true }),
+      'Hi',
+      {
+        icon: '/i.png',
+        body: 'There',
+        silent: true,
+        tag: 'pwa-kit:handled',
+        data: { url: '/x' },
+      },
     );
     expect(tray).toHaveLength(0);
+  });
+
+  it('leaves an unread notification with the same tag alone', async () => {
+    const { push, tray, fakes } = setUp({
+      notification: (payload) => ({ ...notification(), handled: !!payload }),
+    });
+    fakes.registration.pushManager.current = fakeSubscription(APPLE);
+    await push(0);
+    await push(1);
+    expect(tray).toMatchObject([{ options: { tag: 'chat' } }]);
   });
 
   it.each([
@@ -135,10 +159,11 @@ it.each([
   ['the browser fails', () => Promise.reject(new Error('no'))],
   ['the browser does not answer', () => new Promise<null>(() => {})],
 ])(
-  "takes care of Apple after 'handled' if %s",
+  'takes care of Apple after a handled push if %s',
   async (_what, getSubscription) => {
     vi.useFakeTimers();
-    const { push, fakes } = setUp({ notification: () => 'handled' });
+    const notification = () => ({ title: 'Hi', handled: true });
+    const { push, fakes } = setUp({ notification });
     fakes.registration.pushManager.getSubscription = getSubscription as never;
     const pushed = push({});
     await vi.advanceTimersByTimeAsync(1000);
@@ -168,9 +193,10 @@ describe('onTrayChange', () => {
     ]);
   });
 
-  it("does not run after 'handled'", async () => {
+  it('does not run after a handled push', async () => {
     const onTrayChange = vi.fn();
-    const { push } = setUp({ onTrayChange, notification: () => 'handled' });
+    const notification = () => ({ title: 'Hi', handled: true });
+    const { push } = setUp({ onTrayChange, notification });
     await push({});
     expect(onTrayChange).not.toHaveBeenCalled();
   });

@@ -15,6 +15,15 @@ export interface NotificationContent {
   };
 }
 
+/** What the `notification` callback answers. */
+export interface PushNotification extends NotificationContent {
+  /**
+   * An open window has already told the user. Nothing is shown then, except on
+   * Apple's devices, which show a silent banner whatever a worker does.
+   */
+  handled?: boolean;
+}
+
 export interface PushWorkerOptions {
   /** Shown if a message cannot be read, or `notification` fails or takes over 3 s. */
   fallback: NotificationContent;
@@ -22,16 +31,12 @@ export interface PushWorkerOptions {
   defaults?: NotificationContent['options'];
   /**
    * What to show for a message: its parsed JSON, or its text if it is not JSON.
-   * Default: read it as a PushMessage. 'handled' says that an open window has
-   * already told the user.
+   * Default: read it as a PushMessage.
    */
   notification?: (
     payload: unknown,
     context: { windows: readonly WindowClient[] },
-  ) =>
-    | NotificationContent
-    | 'handled'
-    | Promise<NotificationContent | 'handled'>;
+  ) => PushNotification | Promise<PushNotification>;
   /** Where a tap goes. Default: the `url` that the notification was shown with. */
   tapUrl?: (notification: Notification) => string | null;
   /** Runs inside the event's waitUntil, for example to update an icon badge. */

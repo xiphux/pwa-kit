@@ -91,11 +91,11 @@ const actions: Record<string, (body: Record<string, unknown>) => unknown> = {
     return results;
   },
   async handled() {
-    for (let i = 0; i < 9; i++) {
-      await sendToAll({ handled: true });
+    for (let i = 1; i < 10; i++) {
+      await sendToAll({ ...message(i), handled: true });
       await wait(3000);
     }
-    return sendToAll({ handled: true });
+    return sendToAll({ ...message(10), handled: true });
   },
   newKey() {
     state.vapid = generateVapidKeys();
@@ -158,7 +158,7 @@ import { installUpdates } from '/dist/update/worker/index.js';
 installUpdates(self, { build: '${state.build}' });
 installPush(self, {
   fallback: { title: 'pwa-kit' },
-  notification: (payload) => payload.handled ? 'handled' : { title: payload.title, url: payload.url, options: { body: payload.body } },
+  notification: ({ title, url, body, handled }) => ({ title, url, options: { body }, handled }),
 });`;
 
 const MANIFEST = JSON.stringify({

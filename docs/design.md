@@ -30,9 +30,9 @@ WebKit counts a push event that ends without a notification, and [removes the su
 So:
 
 - An unreadable message shows `fallback`. So does a `notification` callback that throws or hangs. If the browser refuses the options, as it does `renotify` without a tag, the fallback's title is shown alone.
-- After `'handled'`, unless the subscription's endpoint is known not to be Apple's, the worker shows the fallback's title with `silent: true` and closes it at once. `onTrayChange` is not called for it. Elsewhere it shows nothing. The endpoint is a better test than the user agent, since it names the service that enforces the rule.
+- After a `handled` push, unless the subscription's endpoint is known not to be Apple's, the worker shows the notification with `silent: true` and closes it at once. It has a tag of its own, so that closing it does not take an unread notification with the app's tag along. `onTrayChange` is not called for it. Elsewhere it shows nothing. The endpoint is a better test than the user agent, since it names the service that enforces the rule.
 
-On iOS 27.3.1 a subscription [survived ten such pushes in a row](../tests/device/README.md#results), but each showed its banner: closing it at once does not hide it.
+On iOS 27.3.1 a subscription [survived ten such pushes in a row](../tests/device/README.md#results), but each showed its banner: closing it at once only keeps it out of Notification Center. That is why a `handled` answer has content, and not the fallback's.
 
 ### Taps
 

@@ -12,7 +12,7 @@ It listens on port 8099 on every network interface, and prints the addresses. Pu
 
 Before 1.0.0, on an installed Home Screen app. Turn Focus off first, or notifications arrive without a sound or a banner.
 
-1. Ten pushes in a row answered with `'handled'` while the app is open: the subscription survives, and whether the show-and-close is visible.
+1. Ten pushes in a row answered with `handled` while the app is open: the subscription survives, each banner has the message's text and makes no sound, and none stays in Notification Center.
 2. A tap opens the right page with the app in front, in the background, and after a force-quit.
 3. A tap long after the notification arrived, when iOS has evicted the app.
 4. An update is noticed on return after a minute, and after several hours.
@@ -29,7 +29,7 @@ iOS 27.3.1, 2026-12-31:
 
 | Check | Result |
 | --- | --- |
-| 1 | The subscription survived ten `'handled'` pushes, and the next push arrived. Each of the ten showed a banner, although it was closed at once |
+| 1 | The subscription survived ten `handled` pushes, and the next push arrived. Each of the ten showed a banner, although it was closed at once. This was before banners had the message's text, and with sounds off |
 | 2 | Passed from Notification Center and after a force-quit |
 | 4 | Passed after a minute away. Several hours not tried |
 | 5 | Passed |

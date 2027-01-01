@@ -27,12 +27,16 @@ Adds the listeners for pushes, taps, closed notifications and lost subscriptions
 notification?: (
   payload: unknown,
   context: { windows: readonly WindowClient[] },
-) => NotificationContent | 'handled' | Promise<NotificationContent | 'handled'>;
+) => PushNotification | Promise<PushNotification>;
 ```
 
 `payload` is the message's parsed JSON, or its text if it is not JSON. `windows` are the app's open windows.
 
-`'handled'` says that an open window has already told the user. Nothing is then shown, except on Apple devices, where a silent notification with the fallback's title is shown and closed at once. On an iPhone its banner is still visible. `onTrayChange` is not called for it.
+`PushNotification` is a [`NotificationContent`](#notificationcontent) with one more field:
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `handled` | `boolean` | `false` | An open window has already told the user, so nothing is shown. Apple's devices are the exception: there the notification is shown silently and closed at once, which an iPhone still shows as a banner. Its `tag` is replaced, and `onTrayChange` is not called |
 
 ## `NotificationContent`
 
