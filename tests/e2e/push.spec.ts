@@ -5,15 +5,14 @@ test.beforeEach(async ({ context, app }) => {
   await context.grantPermissions(['notifications'], { origin: app.url });
 });
 
-/**
- * After a failure, says how far the push came. A notification once failed to
- * appear in CI, and nothing showed where the push was lost.
- */
+const trace = (worker: Worker): Promise<string[]> =>
+  worker.evaluate(() => Reflect.get(globalThis, 'trace'));
+
+/** After a failure, says how far the push came. */
 test.afterEach(async ({ context, page }, { status, expectedStatus }) => {
   if (status === expectedStatus) return;
   for (const worker of context.serviceWorkers()) {
-    const trace = await worker.evaluate(() => Reflect.get(globalThis, 'trace'));
-    console.log('Service worker:', worker.url(), trace);
+    console.log('Service worker:', worker.url(), await trace(worker));
   }
   const found = await page.evaluate(async () => ({
     permission: Notification.permission,
@@ -32,7 +31,11 @@ async function open(page: Page, app: App, path = '/'): Promise<Worker> {
   return worker;
 }
 
-/** A push event from the browser itself, as if from its push service. */
+/**
+ * A push event from the browser itself, as if from its push service. Waits until
+ * its notification is up: without a desktop's notification service, as in CI,
+ * Chromium loses one that getNotifications() asks for while it is being shown.
+ */
 async function push(page: Page, app: App, data: string) {
   const session = await page.context().newCDPSession(page);
   const registration = new Promise<string>((found) => {
@@ -47,6 +50,9 @@ async function push(page: Page, app: App, data: string) {
     registrationId: await registration,
     data,
   });
+  const [worker] = page.context().serviceWorkers();
+  if (!worker) throw new Error('No service worker');
+  await expect.poll(() => trace(worker)).toContain('notification shown');
 }
 
 const shown = (page: Page) =>
