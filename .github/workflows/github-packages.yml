@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   copy:
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       packages: write
     steps:
@@ -37,8 +37,17 @@ jobs:
             echo "::error::Not a version's tag: $TAG"
             exit 1
           fi
-          npm pack "@xiphux/pwa-kit@${TAG#v}" --registry https://registry.npmjs.org
-          mv ./*.tgz package.tgz
+          # npm's list of versions can be five minutes behind an approval.
+          for try in {1..14}; do
+            if npm pack "@xiphux/pwa-kit@${TAG#v}" --cache "$RUNNER_TEMP/npm-$try" \
+              --registry https://registry.npmjs.org; then
+              mv ./*.tgz package.tgz
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::npm does not have $TAG"
+          exit 1
       - name: Publish it here
         env:
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
