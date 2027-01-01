@@ -3,6 +3,8 @@ import type { SubscriptionJson } from '../../shared/subscription.js';
 
 const KNOWN_HOSTS = [
   'fcm.googleapis.com',
+  // Chrome Beta, Dev and Canary, and Chromium.
+  'jmt17.google.com',
   '*.push.apple.com',
   '*.push.services.mozilla.com',
   '*.notify.windows.com',

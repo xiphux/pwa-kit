@@ -37,7 +37,7 @@ Checks what a browser posted, before you store it. Returns only the known fields
 | --- | --- | --- | --- |
 | `extraHosts` | `readonly string[]` | none | Push services to accept beyond the built-in ones: `'push.example.org'`, or `'*.example.org'` for any name under it |
 
-Built in are `fcm.googleapis.com`, `*.push.apple.com`, `*.push.services.mozilla.com` and `*.notify.windows.com`, which cover Chrome, Edge, Firefox and Safari.
+Built in are `fcm.googleapis.com`, `jmt17.google.com`, `*.push.apple.com`, `*.push.services.mozilla.com` and `*.notify.windows.com`, which cover Chrome and its pre-release versions, Edge, Firefox and Safari.
 
 Never take `extraHosts` from a client. An entry for an internal host is honored.
 

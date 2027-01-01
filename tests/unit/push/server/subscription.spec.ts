@@ -14,6 +14,7 @@ const reasonFor = (endpoint: string, extraHosts?: string[]) => {
 
 it.each([
   'https://fcm.googleapis.com/fcm/send/abc:def',
+  'https://jmt17.google.com/fcm/send/abc:def',
   'https://web.push.apple.com/QGuh',
   'https://updates.push.services.mozilla.com/wpush/v2/gAAA',
   'https://wns2-by3p.notify.windows.com/w/?token=a%2fb',
@@ -29,6 +30,8 @@ it.each([
   'https://fcm.googleapis.com./x',
   'https://fcm.googleapis.com.example.org/x',
   'https://evilfcm.googleapis.com/x',
+  'https://google.com/x',
+  'https://x.jmt17.google.com/x',
   'https://evilpush.apple.com/x',
   'https://push.apple.com.example.org/x',
   'https://example.org/?web.push.apple.com',
