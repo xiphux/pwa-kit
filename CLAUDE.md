@@ -61,7 +61,6 @@ npm knows the workflow by its file name, `release.yml`, and checks `repository.u
 
 ## Setup still to do
 
-- Copy 0.1.0 to GitHub Packages before the next release, and make the package public there if it is not.
 - With the next release, let CI upload to npm. 0.1.0 was uploaded by hand.
   1. In the package's settings on npmjs.com, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
   2. Push the tag and approve the version within two days, or the trusted publisher expires. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
