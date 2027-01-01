@@ -1,0 +1,22 @@
+# Keeps one "Release due" issue open while something that ships, or a changelog
+# entry, has waited over 30 days for a release.
+name: Release due
+
+on:
+  schedule:
+    - cron: '23 14 * * 1'
+  workflow_run: # closes the issue once a version is released
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release-due:
+    permissions:
+      contents: read
+      issues: write
+    uses: xiphux/workflows/.github/workflows/release-due.yml@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+    with:
+      kind: library

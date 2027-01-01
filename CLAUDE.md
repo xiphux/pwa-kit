@@ -43,11 +43,34 @@ Run one at a time:
 
 The pre-commit hook needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and refuses to commit without it.
 
+## Releasing
+
+1. In one commit, set `version` in `package.json` and give the version a section in `CHANGELOG.md`, leaving an empty `## Unreleased` above it. Before 1.0.0, a minor version may break.
+2. Push `main` and wait for CI. Then tag that commit `vX.Y.Z` and push the tag. Tags cannot be moved or deleted.
+3. `release.yml` stages the package. Approve it on npmjs.com under Staged Packages. The GitHub release follows by itself.
+
+The run waits an hour for the approval. After that, approve it and re-run the failed jobs, never all jobs: npm refuses a version that it already has.
+
+If a release is bad, reject it on npm, cancel the run, and fix it in the next patch version.
+
+If staging fails to sign in to npm, download the run's `package` artifact, run `npm stage publish` on that file yourself and approve it. Then create the GitHub release by hand, with the version's changelog section as its notes.
+
+npm knows the workflow by its file name, `release.yml`, and checks `repository.url` in `package.json`.
+
 ## Setup still to do
 
 With the first release:
 
 - Remove `"private": true` from `package.json`.
-- `release.yml`, `release-due`, protected tags, and npm trusted publishing.
+- Protect the version tags.
+- Set npm up, in this order. It accepts a trusted publisher only for a package that exists, and it expires if it is not used within two days.
+  1. Turn on two-factor authentication.
+  2. On the release commit, run `npm login`, `pnpm build` and `npm stage publish --access public`. This creates the package, with an empty placeholder version.
+  3. Reject that staged version, so that the real one comes from CI.
+  4. In the package's settings, add a trusted publisher: GitHub Actions, `xiphux`, `pwa-kit`, `release.yml`, allowed to stage only. Under publishing access, disallow tokens.
+  5. Push the tag and approve the version within two days. Look at [npm/cli#9969](https://github.com/npm/cli/issues/9969) first: signing in fails for some new repositories whose OIDC subject contains ID numbers, and this one's does. The way around it is under Releasing.
+
+After it:
+
 - A test of the released worker with the new page, and the reverse.
 - The ten checks in `tests/device/README.md`, before 1.0.0.

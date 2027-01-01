@@ -1,0 +1,124 @@
+# Releases the version that a tag names: the full CI, one tarball, npm, and last
+# the GitHub release. npm trusts this file by its name, so renaming it stops
+# publishing until the trusted publisher on npmjs.com is replaced.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+# For each tag, so that a release waiting for approval does not hold up its fix.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: ci
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # for the next step
+          persist-credentials: false
+
+      # Against mistakes. What protects the package is the approval on npm.
+      - name: The commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      # Fails if the tag has no notes, or is not the version in package.json.
+      - uses: xiphux/workflows/changelog@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+        with:
+          tag: ${{ github.ref_name }}
+
+      # No cache, so that nothing another run stored can reach the package.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm pack --out package.tgz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: package.tgz
+          if-no-files-found: error
+
+  # Signs in to npm as this workflow, so no token exists. A staged version goes
+  # live only when the owner approves it on npmjs.com with a second factor.
+  # Installs nothing and runs no code of the project.
+  stage:
+    needs: package
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # its npm can stage, which needs 11.15
+          package-manager-cache: false
+      # npm says only at this level why it refused the sign-in.
+      - run: npm stage publish ./package.tgz --access public --loglevel verbose
+
+  # If the approval takes longer than this waits, approve it and re-run the
+  # failed job. Staging is not repeated.
+  approved:
+    needs: stage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 65
+    permissions: {}
+    steps:
+      - name: Wait an hour for the version to go live
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          url="https://registry.npmjs.org/@xiphux%2fpwa-kit/${TAG#v}"
+          echo "Approve it at https://www.npmjs.com under Staged Packages."
+          for _ in {1..120}; do
+            if curl -fsS --max-time 10 -o /dev/null "$url" 2>/dev/null; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Not approved yet. Approve it, then re-run this job."
+          exit 1
+
+  # Last, because release-due.yml takes a GitHub release as proof that the
+  # version was published.
+  github-release:
+    needs: approved
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: xiphux/workflows/changelog@809133e04171a678ec34f816185e8a168295d588 # v1.6.0
+        id: changelog
+        with:
+          tag: ${{ github.ref_name }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          NOTES: ${{ steps.changelog.outputs.notes }}
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "${NOTES:?}"

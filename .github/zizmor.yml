@@ -1,0 +1,16 @@
+# Read by the `checks` job in ci.yml. Each exception was read and judged.
+rules:
+  # `workflow_run` is dangerous when the run it starts uses code or artifacts
+  # from the run before it. This one checks out only the default branch, and
+  # reads which releases exist from the API. `release: published` is no
+  # alternative: GitHub starts nothing for a release that a workflow created
+  # with its own token.
+  dangerous-triggers:
+    ignore:
+      - release-due.yml
+
+  # Suggests `$/...` over `./...`. The `./` form resolves from the tag's own
+  # commit, so a release is tested by the CI it contains.
+  self-repository:
+    ignore:
+      - release.yml
