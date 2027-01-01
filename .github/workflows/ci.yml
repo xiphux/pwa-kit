@@ -99,7 +99,11 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:unit
+      - run: pnpm test:unit --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/tests.json"
+      # Renovate merges a Vitest update that passes, also one that finds fewer
+      # files. Coverage would not miss the tests of the docs and the lint rules.
+      - name: Every test file ran
+        run: node scripts/check-tests-ran.ts "$RUNNER_TEMP/tests.json"
 
   browser:
     runs-on: ubuntu-26.04
