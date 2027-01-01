@@ -125,7 +125,7 @@ The page waits for none of this: registration, repair, update checks and the tap
 | Update button to reload | 2 s | Local messages only |
 | `status()` for a settings page | 1 s | One request, for the public key |
 
-The limits of 30, 10, 3 and 1.5 s are for failures. The browser tests measure the first and third row. CI also reports each entry point's size, with a budget of 3 KB compressed for each page and worker entry.
+The limits of 30, 10, 3 and 1.5 s are for failures. The browser tests measure the first three rows. CI also reports each entry point's size, with a budget of 3 KB compressed for each page and worker entry.
 
 ## Testing
 

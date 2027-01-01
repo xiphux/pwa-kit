@@ -143,14 +143,14 @@ for (const [name, run] of Object.entries(buttons)) {
   document.querySelector('#buttons').append(button);
 }
 log('support', pushSupport());
-// Stands for the app's own record that notifications are on.
 const registration = await navigator.serviceWorker.getRegistration();
 const found = await registration?.pushManager.getSubscription();
 const used = found?.options?.applicationServerKey;
 log('the browser has', found ? { endpoint: found.endpoint.slice(-6), key: used ? btoa(String.fromCharCode(...new Uint8Array(used))).slice(0, 8) : 'hidden' } : 'no subscription');
 const status = await push.status();
 log('status', status);
-if (status.permission === 'granted') log('repair', await push.repair(true));`;
+// As an app does whose own record says that notifications are on.
+log('repair', await push.repair(true));`;
 
 const worker = () => `
 import { installPush } from '/dist/push/worker/index.js';
