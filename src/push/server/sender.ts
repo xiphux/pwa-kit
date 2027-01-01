@@ -11,6 +11,8 @@ import { createVapid, type VapidKeys } from './vapid.js';
 const DEFAULT_TIMEOUT_MS = 10_000;
 /** Outlasts the hours that a phone can be out of reach, but not a night. */
 const DEFAULT_TTL_SECONDS = 4 * 60 * 60;
+/** Far more than a push service says. */
+const MAX_BODY_BYTES = 16 * 1024;
 const MAX_DETAIL_LENGTH = 200;
 /** Shorter parts of an endpoint are words, such as 'fcm' and 'send'. */
 const MIN_SECRET_LENGTH = 12;
@@ -116,12 +118,11 @@ async function readResult(
   clean: (text: string) => string,
 ): Promise<SendResult> {
   const { status } = response;
+  const body = await readBody(response);
   if (response.ok || status === 404 || status === 410) {
-    // Not read, so cancelled: an open body holds on to its connection.
-    await response.body?.cancel().catch(() => {});
     return { outcome: response.ok ? 'sent' : 'gone', status };
   }
-  const detail = clean(await readStart(response));
+  const detail = clean(body);
   if (status === 408 || status === 429 || status >= 500) {
     const retryAfterMs = parseRetryAfter(
       response.headers.get('Retry-After'),
@@ -132,18 +133,31 @@ async function readResult(
   return { outcome: 'rejected', status, detail };
 }
 
-/** The first chunk of a body, and no more. An answer that breaks off has none. */
-async function readStart(response: Response): Promise<string> {
-  const reader = response.body?.getReader();
+/**
+ * Read a body to its end, or as far as it came if it breaks off or is too long.
+ *
+ * Cancelling one costs the connection on HTTP/1.1. On HTTP/2 it resets the
+ * stream, and a server that counts resets closes the connection under the other
+ * sends, which then look failed although they arrived.
+ */
+async function readBody({ body }: Response): Promise<string> {
+  const reader = body?.getReader();
   if (!reader) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
   try {
-    const { value } = await reader.read();
-    return new TextDecoder().decode(value);
+    while (size <= MAX_BODY_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) return text;
+      size += value.length;
+      text += decoder.decode(value, { stream: true });
+    }
+    await reader.cancel();
   } catch {
-    return '';
-  } finally {
-    await reader.cancel().catch(() => {});
+    // The status has already decided the outcome.
   }
+  return text;
 }
 
 /** fetch() reports "fetch failed", with what happened in the cause. */

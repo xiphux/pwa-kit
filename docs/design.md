@@ -57,7 +57,8 @@ A record expires after five minutes, and one from the future counts as expired. 
 - **401 and 403 are `rejected`, never `gone`.** They usually mean that the VAPID configuration is wrong, and deleting on them would wipe every subscription.
 - **High urgency and four hours are the defaults.** At normal urgency Apple holds a message for an idle phone, in practice for hours. A short TTL then drops it, and a day's TTL replays yesterday's messages in the morning.
 - **The VAPID token is cached per push service.** It is valid for 12 hours and used for 11. Apple asks for a new one at most once an hour, and refuses one that is valid for more than a day.
-- **The timeout covers the whole request**, and response bodies are always consumed or cancelled, so that sockets are not leaked.
+- **Response bodies are read to the end**, up to 16 KB, and not cancelled. Cancelling costs the connection on HTTP/1.1. On HTTP/2, which Node 26 uses by default, it resets the stream, and a server that counts resets closes the connection. Other sends in flight then look failed although they arrived, and a retry would duplicate them.
+- **The timeout covers the whole request**, the body included. If a body breaks off or does not end in time, the status still decides the outcome.
 
 ## Message and subscription formats
 

@@ -142,6 +142,42 @@ it('gives up on an answer that never ends', async () => {
   expect(result).toMatchObject({ outcome: 'retry', status: 500, detail: '' });
 });
 
+it.each([201, 410, 503])(
+  'keeps the connection when the body of a %i ends late',
+  async (status) => {
+    let connections = 0;
+    server.on('connection', () => connections++);
+    respond = (_request, response) => {
+      response.writeHead(status).flushHeaders();
+      setTimeout(() => response.end('late'), 10);
+    };
+    const push = sender();
+    for (let i = 0; i < 3; i++) {
+      const result = await push.send(browserSubscription(), 'x');
+      expect(result).toMatchObject({ status });
+      // Node has the connection back a moment after the body's end.
+      await new Promise((done) => setTimeout(done, 10));
+    }
+    expect(connections).toBe(1);
+  },
+);
+
+it('keeps the outcome when the body breaks off', async () => {
+  respond = (request, response) => {
+    response.writeHead(201).write('start');
+    setTimeout(() => request.socket.destroy(), 10);
+  };
+  const result = await sender().send(browserSubscription(), 'x');
+  expect(result).toEqual({ outcome: 'sent', status: 201 });
+});
+
+it('reads only the start of a body that is too long', async () => {
+  respond = (_request, response) =>
+    response.writeHead(400).write('x'.repeat(100_000));
+  const result = await sender().send(browserSubscription(), 'x');
+  expect(result).toMatchObject({ outcome: 'rejected', status: 400 });
+});
+
 it('can try again after a broken connection, without naming the endpoint', async () => {
   respond = (request) => request.socket.destroy();
   const result = await sender().send(browserSubscription(), 'x');
