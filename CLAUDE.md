@@ -2,7 +2,11 @@
 
 A public library, `@xiphux/pwa-kit`, for the parts of an installed web app that are hard to get right: web push and app updates. Its users are web apps, whose users lose notifications or stay on an old version, without an error anywhere, when it fails.
 
-`docs/design.md` is the specification. Change it in the commit that changes the behavior.
+The documentation is for people who have never seen the project. Change it in the commit that changes the behavior:
+
+- `docs/guide/`: how to use it, task by task.
+- `docs/reference/`: every export, option, default and result. `tests/unit/docs.spec.ts` fails for an export that is missing, and for a broken link.
+- `docs/design.md`: why it works this way, and the contract between page and worker. No API listings and no project history.
 
 ## Rules
 
@@ -41,13 +45,9 @@ The pre-commit hook needs [gitleaks](https://github.com/gitleaks/gitleaks#instal
 
 ## Setup still to do
 
-With the first push:
-
-- Renovate's access to the repository.
-
 With the first release:
 
 - Remove `"private": true` from `package.json`.
 - `release.yml`, `release-due`, protected tags, and npm trusted publishing.
 - A test of the released worker with the new page, and the reverse.
-- The ten iPhone checks in the design, before 1.0.0.
+- The ten checks in `tests/device/README.md`, before 1.0.0.

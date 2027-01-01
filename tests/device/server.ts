@@ -1,13 +1,7 @@
 /**
- * A page for the checks that only a real iPhone can make (docs/design.md, "What
- * only a real iPhone can confirm"). Not published.
- *
- *   pnpm build && pnpm device
- *
- * Serve it over HTTPS to the phone, for example with a tunnel to port 8099, and
- * add it to the Home Screen. Anyone who can open it can send to the devices
- * subscribed there, so take it down afterwards. Its keys and subscriptions are
- * in tests/device/state.local.
+ * A page for the checks that only a real iPhone can make. README.md lists them
+ * and says how to run it. Not published. Its keys and subscriptions are kept in
+ * state.local.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
